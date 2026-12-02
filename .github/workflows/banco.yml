@@ -1,0 +1,43 @@
+name: Buscar transações do banco
+
+# Todo dia às 8h (Brasília) busca as transações novas no Meu Pluggy de cada pessoa.
+# Também dá para rodar na mão: Actions → Buscar transações do banco → Run workflow.
+on:
+  schedule:
+    - cron: '0 11 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write   # só para manter o agendamento ligado (o GitHub desliga após 60 dias sem mudanças no repositório)
+
+concurrency:
+  group: banco
+  cancel-in-progress: false
+
+jobs:
+  buscar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Instalar
+        working-directory: robo
+        run: npm install --no-save --no-audit --no-fund firebase-admin@13
+      - name: Buscar transações
+        working-directory: robo
+        run: node banco.mjs
+        env:
+          FIREBASE_SA: ${{ secrets.FIREBASE_SA }}
+          PLUGGY_1: ${{ secrets.PLUGGY_1 }}
+          PLUGGY_2: ${{ secrets.PLUGGY_2 }}
+          PLUGGY_3: ${{ secrets.PLUGGY_3 }}
+          PLUGGY_4: ${{ secrets.PLUGGY_4 }}
+      - name: Manter o agendamento ligado
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/banco.yml/enable" || true

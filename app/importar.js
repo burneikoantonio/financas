@@ -191,7 +191,7 @@ const REGRAS_CAT = [
   [/ifood|rappi|restaurante|lanchonete|pizza|burger|mc ?donald|\bbk\b|padaria|cafeteria|\bcafe\b|starbucks|outback|sushi|churrascaria|\bbar\b/, 'Restaurantes e delivery'],
   [/\buber\b|\b99\b|cabify|posto|shell|ipiranga|petrobras|combust|estacion|metr[oô]|sptrans|bilhete [uú]nico|ped[aá]gio|sem parar|veloe|conectcar/, 'Transporte'],
   [/mercado|supermerc|carrefour|assa[ií]|atacad|p[aã]o de a[cç]ucar|hortifruti|sacol[aã]o|oxxo|\bdia\b|st marche|zaffari|sams club/, 'Mercado'],
-  [/steam|playstation|\bpsn\b|xbox|nintendo|epic games|riot|blizzard|nuuvem|game/, 'Jogos'],
+  [/steam|playstation|\bpsn\b|xbox|nintendo|epic games|riot|blizzard|nuuvem|\bgames?\b/, 'Jogos'],
   [/netflix|spotify|disney|prime video|amazon prime|\bhbo\b|youtube|apple\.com|icloud|globoplay|deezer|crunchyroll|paramount/, 'Assinaturas'],
   [/farm[aá]cia|drogasil|droga ?raia|pague menos|panvel|drogaria|hospital|cl[ií]nica|laborat|unimed|amil|sulam[eé]rica|dentista|psic/, 'Saúde'],
   [/\benel\b|\blight\b|cemig|copel|celesc|eletropaulo|energia|coelba|neoenergia/, 'Luz'],
@@ -221,7 +221,7 @@ function sugerir(x) {
 }
 
 // ---------- revisão ----------
-let REV = [];
+let REV = [], REV_ORIGEM = '';
 const RE_NAO_MARCAR = /pagamento (recebido|da fatura|de fatura)|pgto fatura|transf(er[eê]ncia)? entre contas|aplica[cç][aã]o|resgate|\bpix (enviado|recebido) para (mim|voce)/i;
 function duplicado(x) {
   return S.lanc.some(l => (x.imp && l.imp === x.imp) || (l.data === x.data && Math.abs(l.valor - x.valor) < 0.005 && l.tipo === x.tipo));
@@ -231,6 +231,7 @@ function revisar(itens, origem) {
     alert(origem === 'print' ? 'Não encontrei nenhum valor nesse print. Tente um print mais nítido ou lance à mão.' : 'Não encontrei lançamentos nesse arquivo.');
     return;
   }
+  REV_ORIGEM = origem;
   REV = itens.map(x => {
     const dup = duplicado(x);
     return { ...x, ref: sugerir(x), dup, sel: x.sel !== false && !dup && !RE_NAO_MARCAR.test(x.desc) };
@@ -238,10 +239,10 @@ function revisar(itens, origem) {
   const opcoes = sel => `<optgroup label="Gasto">` + S.grupos.map(g => S.cats.filter(c => c.grupo === g.id).map(c => `<option value="g:${c.id}" ${sel === 'g:' + c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')).join('')
     + `</optgroup><optgroup label="Renda">` + S.fontes.map(f => `<option value="r:${f.id}" ${sel === 'r:' + f.id ? 'selected' : ''}>${esc(f.nome)}</option>`).join('') + '</optgroup>';
   abrirModal(`<h2>Confira antes de salvar</h2>
-    <p class="mut">Encontrei ${REV.length} ${REV.length > 1 ? 'lançamentos' : 'lançamento'}. Desmarque o que não quer lançar e corrija o que precisar. A categoria que você escolher fica guardada para a próxima vez.</p>
+    <p class="mut">Encontrei ${REV.length} ${REV.length > 1 ? 'lançamentos' : 'lançamento'}. Desmarque o que não quer lançar e corrija o que precisar. A categoria que você escolher fica guardada para a próxima vez.${origem === 'banco' ? ' O que ficar desmarcado é descartado.' : ''}</p>
     <div class="dupla"><button onclick="marcarRev(true)">Marcar todos</button><button onclick="marcarRev(false)">Desmarcar todos</button></div>
     ${REV.map((x, i) => `<div class="cartao" data-i="${i}">
-      <label style="display:flex;align-items:center;margin-bottom:8px"><input type="checkbox" data-k="sel" ${x.sel ? 'checked' : ''}><b>${x.tipo === 'r' ? 'Entrada' : 'Saída'}</b>${x.dup ? '&nbsp;<span class="mut">· parece já lançado</span>' : ''}</label>
+      <label style="display:flex;align-items:center;margin-bottom:8px"><input type="checkbox" data-k="sel" ${x.sel ? 'checked' : ''}><b>${x.tipo === 'r' ? 'Entrada' : 'Saída'}</b>${x.conta ? `&nbsp;<span class="mut">· ${esc(x.conta)}</span>` : ''}${x.dup ? '&nbsp;<span class="mut">· parece já lançado</span>' : ''}</label>
       <input data-k="desc" value="${esc(x.desc)}" placeholder="Descrição">
       <div class="dupla" style="margin:0"><input data-k="valor" inputmode="decimal" value="${fmtIn(x.valor)}"><input data-k="data" type="date" value="${x.data}"></div>
       <select data-k="ref">${opcoes(x.ref)}</select></div>`).join('')}
@@ -259,55 +260,51 @@ function salvarRev() {
     if (x.imp) l.imp = x.imp;
     S.lanc.push(l); aprender(l); n++;
   });
-  salvar(); fecharModal(); render();
+  salvar(); fecharModal();
+  if (REV_ORIGEM === 'banco' && window.nuvem) nuvem.limparPendentes().catch(() => {});
+  render();
   statusImp(n ? `${n} ${n > 1 ? 'lançamentos salvos' : 'lançamento salvo'}.` : 'Nada foi lançado.');
 }
 
-// ---------- pagamento com o iPhone (automação "Transação" do app Atalhos) ----------
-// O atalho abre .../financas/#novo=<valor>|<loja> (tudo codificado). O app abre o lançamento já preenchido.
-let depoisDeEntrar = null;
-function receberDeFora() {
-  const m = location.hash.match(/^#novo=(.*)$/);
-  if (!m) return;
-  history.replaceState(null, '', location.pathname + location.search);
-  let t = m[1];
-  for (let i = 0; i < 2 && /%[0-9a-f]{2}/i.test(t); i++) { try { t = decodeURIComponent(t); } catch (e) { break; } }
-  const sep = t.indexOf('|');
-  const x = { tipo: 'g', valor: lerValor(sep >= 0 ? t.slice(0, sep) : t), desc: limparDesc(sep >= 0 ? t.slice(sep + 1) : ''), data: hoje() };
-  const s = sugerir(x);
-  if (s) { x.tipo = s[0]; x.ref = s.slice(2); }
-  const abrir = () => {
-    const noSafari = !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
-    let aviso = '';
-    if (duplicado(x)) aviso += '<p class="salmao">Parece que esse pagamento já foi lançado hoje.</p>';
-    if (noSafari && window.nuvem && !nuvem.info.usuario) {
-      aviso += `<div class="cartao"><p><b>Você está no Safari.</b> Para este gasto ir para a mesma conta do app, entre aqui uma vez com o seu nome e senha.</p>
-        <button class="preto" style="width:100%" onclick="depoisDeEntrar=()=>abrirPagamento();formSenha('entrar')">Entrar com senha</button></div>`;
-    }
-    editar(x, 'Pagamento com o iPhone', aviso);
-  };
-  window.abrirPagamento = abrir;
-  let n = 0;
-  const esperar = () => (window.nuvem && nuvem.info.estado !== 'conectando') || n++ > 40 ? abrir() : setTimeout(esperar, 100);
-  esperar();
+// ---------- banco (Meu Pluggy / Open Finance) ----------
+// Um robô no GitHub busca as transações uma vez por dia e deixa em usuarios/{uid}/banco/pendentes.
+const diasAte = d => d ? Math.ceil((new Date(d) - Date.now()) / 864e5) : 9999;
+function textoProblema(x) {
+  if (x.erro === 'USER_AUTHORIZATION_EXPIRED' || (x.expira && diasAte(x.expira) <= 0)) return 'a autorização venceu: renove no painel da Pluggy';
+  if (x.expira && diasAte(x.expira) <= 15) return `a autorização vence em ${diasAte(x.expira)} ${diasAte(x.expira) > 1 ? 'dias' : 'dia'}`;
+  if (x.erro) return 'erro na conexão (' + x.erro + ')';
+  return 'com problema (' + x.status + ')';
 }
-addEventListener('hashchange', receberDeFora);
-setTimeout(receberDeFora, 0);
-
-function comoAtalho() {
-  const link = location.origin + location.pathname + '#novo=';
-  abrirModal(`<h2>Configurar o atalho</h2>
-    <p class="mut">Faça isso uma vez em cada iPhone. Os nomes podem mudar um pouco conforme a versão do iOS.</p>
+const bancoOk = x => !x.erro && x.status !== 'LOGIN_ERROR' && x.status !== 'ERRO' && !(x.expira && diasAte(x.expira) <= 15);
+function avisosBanco() {
+  if (!window.nuvem) return '';
+  const p = nuvem.info.pendentes || [], b = (nuvem.info.banco && nuvem.info.banco.bancos) || [];
+  let h = '';
+  if (p.length) h += `<div class="cartao" style="display:flex;align-items:center;justify-content:space-between;gap:12px"><span><b>${p.length} ${p.length > 1 ? 'transações' : 'transação'} do banco</b><br><span class="mut">chegaram para conferir</span></span><button class="preto" onclick="revisarBanco()">Conferir</button></div>`;
+  const prob = b.filter(x => !bancoOk(x));
+  if (prob.length) h += `<div class="cartao"><p class="salmao" style="margin:0"><b>${prob.length > 1 ? 'Bancos precisam' : 'Um banco precisa'} de atenção</b></p><p class="mut" style="margin:4px 0 8px">${prob.map(x => esc(x.nome) + ': ' + textoProblema(x)).join('<br>')}</p><button class="link" onclick="comoLigarBanco()">Como resolver</button></div>`;
+  return h;
+}
+function revisarBanco() { revisar((nuvem.info.pendentes || []).map(x => ({ ...x })), 'banco'); }
+function secaoBanco() {
+  const e = window.nuvem && nuvem.info.banco;
+  let h = `<h2>Banco (Open Finance)</h2><div class="cartao">`;
+  if (e && e.bancos && e.bancos.length) {
+    h += e.bancos.map(x => { const ok = bancoOk(x); return `<div class="linha"><span>${esc(x.nome)}<br><span class="${ok ? 'mut' : 'salmao'}" style="font-size:14px">${ok ? (x.expira ? 'autorização até ' + new Date(x.expira).toLocaleDateString('pt-BR') : 'conectado') : textoProblema(x)}</span></span><b class="${ok ? 'verde' : 'salmao'}">${ok ? 'ok' : '!'}</b></div>`; }).join('');
+    h += `<p class="mut">Última busca: ${new Date(e.rodou).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })}. O robô busca uma vez por dia, às 8h.</p>`;
+  } else h += `<p class="mut">Nenhum banco ligado ainda. Ligando pelo Meu Pluggy, os gastos da conta e do cartão (Pix, compras, boletos) chegam aqui sozinhos uma vez por dia, para você conferir.</p>`;
+  return h + `<button style="width:100%" onclick="comoLigarBanco()">Como ligar meus bancos</button></div>`;
+}
+function comoLigarBanco() {
+  abrirModal(`<h2>Ligar os seus bancos</h2>
+    <p class="mut">Cada pessoa faz isso com as próprias contas. É grátis (uso pessoal do Meu Pluggy, até 5 bancos) e só permite ler os dados: ninguém consegue mexer no seu dinheiro.</p>
     <ol style="padding-left:20px;line-height:1.55;margin:10px 0">
-      <li>Abra o app <b>Atalhos</b>, toque em <b>Automação</b> e depois no <b>+</b>.</li>
-      <li>Escolha <b>Transação</b> (Carteira). Marque os cartões que você usa, escolha <b>Executar Imediatamente</b> e toque em <b>Seguinte</b>.</li>
-      <li>Toque em <b>Nova Automação em Branco</b>.</li>
-      <li>Adicione a ação <b>Texto</b>. Dentro dela, toque em <b>Entrada do Atalho</b> e escolha <b>Quantia</b> (ou Valor). Digite uma barra em pé <b>|</b> e insira de novo <b>Entrada do Atalho</b>, agora escolhendo <b>Comerciante</b> (ou Estabelecimento).</li>
-      <li>Adicione a ação <b>Codificar URL</b>. Ela usa o Texto de cima sozinha.</li>
-      <li>Adicione a ação <b>Abrir URLs</b>, apague o que estiver nela, cole o endereço abaixo e, logo depois dele, insira a variável <b>URL Codificado</b>.</li>
+      <li>Aqui no Porquinho, em <b>Ajustes → Sua conta</b>, crie a sua senha. O <b>nome</b> que você escolher liga o banco à sua conta.</li>
+      <li>Entre em <b>meu.pluggy.ai</b>, crie uma conta e conecte os seus bancos. Cada banco pede a sua aprovação no app dele.</li>
+      <li>Entre em <b>dashboard.pluggy.ai</b> com a mesma conta do Meu Pluggy. Em <b>Applications</b>, crie uma aplicação. Anote o <b>Client ID</b> e gere o <b>Client Secret</b> (ele aparece uma vez só).</li>
+      <li>Na aplicação, abra <b>Demo → Connect Account</b> e escolha <b>MeuPluggy</b> (não o seu banco). Entre com a conta do Meu Pluggy. Cada banco vira um item: em <b>Connected Items</b>, copie o <b>itemId</b> de cada um.</li>
+      <li>Passe o nome, o Client ID, o Client Secret e os itemIds para quem cuida do app, que guarda isso num cofre do GitHub (não fica no código).</li>
     </ol>
-    <div class="cartao" style="word-break:break-all;font-weight:700">${esc(link)}</div>
-    <button style="width:100%" onclick="navigator.clipboard.writeText('${link}').then(()=>this.textContent='Endereço copiado')">Copiar endereço</button>
-    <p class="mut" style="margin-top:14px">O atalho abre o Porquinho no Safari, não no ícone da tela inicial. Por isso, crie uma senha em Ajustes e, na primeira vez que o Safari abrir, entre com ela: assim o gasto vai para a sua conta.</p>
+    <p class="mut"><b>Uma vez por ano</b> a autorização vence (o app avisa antes). Para renovar, repita o passo 4. Se o itemId mudar, passe o novo.</p>
     <div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
 }

@@ -200,6 +200,7 @@ function telaMes() {
   const r = rendaMes(M), g = gastoMes(M);
   let h = '';
   if (!S.lanc.length) h += `<div class="cartao"><b>Primeiro passo</b><p class="mut">Em <button class="link" onclick="ir('ajustes')">Ajustes</button>, cadastre sua renda fixa e o valor das contas fixas (aluguel, luz...). Elas aparecem aqui todo mês para marcar com um toque. No dia a dia, use o botão + aqui embaixo.</p></div>`;
+  h += avisosBanco();
   h += `<div class="cartao" style="display:flex;flex-direction:column;gap:12px">
     <div style="display:flex;flex-direction:column;gap:2px"><span class="mut" style="font-size:15px">Saldo do mês</span><span class="grande num">${R(r - g)}</span></div>
     <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--trilho);padding-top:12px">
@@ -464,8 +465,7 @@ function telaAjustes() {
     <div class="dupla"><button class="preto" onclick="formSenha('criar')">Criar senha</button><button onclick="formSenha('entrar')">Já tenho: entrar</button></div>`;
   c += `<p class="mut">Ninguém além de você consegue ver estes dados: a nuvem só entrega cada conta para o próprio dono.</p></div>`;
   h = c + h;
-  h += `<h2>Pagamentos com o iPhone</h2><div class="cartao"><p class="mut">Quando você paga aproximando o iPhone (Apple Pay), o app Atalhos pode abrir o Porquinho com o valor e a loja já preenchidos. Você só confere e salva.</p>
-    <div class="dupla"><button class="preto" onclick="comoAtalho()">Como configurar</button><button onclick="location.hash='novo='+encodeURIComponent('R$ 12,34|Teste do atalho')">Testar</button></div></div>`;
+  h += secaoBanco();
   h += `<h2>Backup em arquivo</h2><div class="cartao">
     <div class="dupla"><button onclick="exportar()">Baixar backup</button><button onclick="$('#arq').click()">Restaurar backup</button></div>
     <input type="file" id="arq" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])"></div>
@@ -542,7 +542,7 @@ function formSenha(modo) {
     if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.');
     if (criar && senha !== $('#modal [name=senha2]').value) return erro('As senhas não são iguais.');
     $('#slv').disabled = true;
-    try { await (criar ? nuvem.criarSenha(nome, senha) : nuvem.entrar(nome, senha)); fecharModal(); render(); alert(criar ? 'Senha criada.' : 'Pronto, seus dados foram carregados.'); if (!criar && typeof depoisDeEntrar === 'function') { const f = depoisDeEntrar; depoisDeEntrar = null; setTimeout(f, 1500); } }
+    try { await (criar ? nuvem.criarSenha(nome, senha) : nuvem.entrar(nome, senha)); fecharModal(); render(); alert(criar ? 'Senha criada.' : 'Pronto, seus dados foram carregados.'); }
     catch (e) { $('#slv').disabled = false; erro(nuvem.erroTexto(e)); }
   };
 }
@@ -566,7 +566,7 @@ function apagarTudo() {
 
 render();
 </script>
-<script src="importar.js?v=1796254206"></script>
+<script src="importar.js?v=1796254709"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
@@ -583,8 +583,8 @@ const app = initializeApp({
 });
 const auth = getAuth(app), db = getFirestore(app);
 const DOMINIO = '@financas-47443.firebaseapp.com'; // o "nome" vira um e-mail interno, nunca usado para enviar nada
-const info = { estado: 'conectando', hora: '', erro: '', usuario: '' };
-let user = null, parar = null, timer = null, trocando = false;
+const info = { estado: 'conectando', hora: '', erro: '', usuario: '', pendentes: [], banco: null };
+let user = null, parar = null, pararBanco = [], timer = null, trocando = false;
 const agora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const atualizar = () => { if (aba === 'ajustes') render(); };
 const falhou = e => { info.estado = 'erro'; info.erro = e.code || e.message; atualizar(); };
@@ -602,6 +602,7 @@ function enviar() {
 function iniciarNuvem() {
 onAuthStateChanged(auth, u => {
   if (parar) { parar(); parar = null; }
+  pararBanco.forEach(f => f()); pararBanco = []; info.pendentes = []; info.banco = null;
   user = u;
   if (!u) { info.estado = 'conectando'; signInAnonymously(auth).catch(falhou); return; }
   info.usuario = u.isAnonymous ? '' : (u.email || '').replace(DOMINIO, '');
@@ -616,6 +617,9 @@ onAuthStateChanged(auth, u => {
     if (r) { info.estado = 'ok'; info.hora = info.hora || agora(); info.erro = ''; }
     atualizar();
   }, falhou);
+  // transações que o robô do banco (Meu Pluggy) trouxe e o estado das conexões
+  pararBanco.push(onSnapshot(doc(db, 'usuarios', u.uid, 'banco', 'pendentes'), s => { info.pendentes = (s.exists() && s.data().itens) || []; if (aba === 'mes' || aba === 'ajustes') render(); }, () => {}));
+  pararBanco.push(onSnapshot(doc(db, 'usuarios', u.uid, 'banco', 'estado'), s => { info.banco = s.exists() ? s.data() : null; if (aba === 'mes' || aba === 'ajustes') render(); }, () => {}));
 });
 }
 if (document.readyState === 'complete') setTimeout(iniciarNuvem, 300);
@@ -623,6 +627,7 @@ else addEventListener('load', () => setTimeout(iniciarNuvem, 300), { once: true 
 
 window.nuvem = {
   info, enviar,
+  limparPendentes() { return setDoc(doc(db, 'usuarios', user.uid, 'banco', 'pendentes'), { itens: [], em: Date.now() }); },
   async criarSenha(nome, senha) {
     await linkWithCredential(user, EmailAuthProvider.credential(nome + DOMINIO, senha));
     info.usuario = nome;

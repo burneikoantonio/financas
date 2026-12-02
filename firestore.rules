@@ -1,8 +1,10 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    // Cada conta só lê e grava o próprio documento. Todo o resto é proibido.
-    match /usuarios/{uid} {
+    // Cada conta só lê e grava o próprio documento e o que está dentro dele
+    // (inclusive as transações que o robô do banco deixa em usuarios/{uid}/banco/...).
+    // Todo o resto é proibido.
+    match /usuarios/{uid}/{documento=**} {
       allow read, write: if request.auth != null && request.auth.uid == uid;
     }
   }
