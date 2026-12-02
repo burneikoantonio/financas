@@ -1,0 +1,556 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanças">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<title>Finanças</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#000;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #000;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;justify-content:space-between}
+h1{font-size:20px;margin:0}
+h2{font-size:17px;margin:22px 0 8px}
+main{padding:14px 14px calc(80px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;display:flex;border-top:1px solid #000;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;font-size:14px}
+nav button.on{font-weight:700;text-decoration:underline}
+button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:6px;padding:8px 12px;cursor:pointer}
+button.preto{background:#000;color:#fff}
+button.link{border:0;padding:0;text-decoration:underline;background:none}
+input,select{font:inherit;width:100%;padding:10px;border:1px solid #000;border-radius:6px;background:#fff;color:#000;margin:4px 0 12px}
+input[type=checkbox]{width:auto;margin:0 8px 0 0}
+label{font-size:14px}
+p{margin:8px 0}
+.linha{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ddd;gap:10px}
+.linha.clica{cursor:pointer}
+.sem{border:0;padding:0}
+.mut{color:#666;font-size:14px}
+.barra{height:8px;border:1px solid #000;border-radius:4px;overflow:hidden;margin:6px 0}
+.barra i{display:block;height:100%;background:#000}
+.cartao{border:1px solid #000;border-radius:8px;padding:12px;margin:10px 0}
+.dupla{display:flex;gap:8px;margin-top:6px}.dupla>*{flex:1}
+.seg{display:flex;border:1px solid #000;border-radius:6px;overflow:hidden;margin-bottom:12px}
+.seg button{flex:1;border:0;border-radius:0}
+.seg button.on{background:#000;color:#fff}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+.grande{font-size:26px;font-weight:700}
+.mesnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:#fff;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
+</style>
+</head>
+<body>
+<header><h1 id="titulo">Finanças</h1><button class="link" onclick="ir(aba==='ajustes'?'mes':'ajustes')" id="btAjustes">Ajustes</button></header>
+<main></main>
+<nav>
+  <button data-aba="mes" onclick="ir('mes')">Mês</button>
+  <button data-aba="lancar" onclick="ir('lancar')">Lançar</button>
+  <button data-aba="analise" onclick="ir('analise')">Análise</button>
+  <button data-aba="metas" onclick="ir('metas')">Metas</button>
+</nav>
+<script>
+// ---------- dados ----------
+const KEY = 'financas-v1';
+const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+const TIPOS = { n: 'Necessário', p: 'Pessoal', g: 'Guardar' };
+const uid = () => Math.random().toString(36).slice(2, 10);
+function hoje() { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+function padrao() {
+  const c = (grupo, nome, regra) => ({ id: uid(), grupo, nome, regra, fixo: 0 });
+  return {
+    v: 1,
+    grupos: [
+      { id: 'fixos', nome: 'Fixos' }, { id: 'variaveis', nome: 'Variáveis' },
+      { id: 'extras', nome: 'Extras' }, { id: 'guardar', nome: 'Guardar e investir' }
+    ],
+    cats: [
+      c('fixos', 'Aluguel / moradia', 'n'), c('fixos', 'Luz', 'n'), c('fixos', 'Água', 'n'),
+      c('fixos', 'Internet e celular', 'n'), c('fixos', 'Assinaturas', 'p'),
+      c('variaveis', 'Mercado', 'n'), c('variaveis', 'Transporte', 'n'), c('variaveis', 'Saúde', 'n'),
+      c('variaveis', 'Restaurantes e delivery', 'p'), c('variaveis', 'Lazer', 'p'), c('variaveis', 'Jogos', 'p'), c('variaveis', 'Roupas', 'p'),
+      c('extras', 'Presentes', 'p'), c('extras', 'Viagens', 'p'), c('extras', 'Outros', 'p'),
+      c('guardar', 'Reserva / investimentos', 'g')
+    ],
+    fontes: [{ id: uid(), nome: 'Salário', fixa: true, valor: 0 }],
+    lanc: [],
+    metas: []
+  };
+}
+function carregar() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v) return s; } catch (e) {} return padrao(); }
+function salvar() { S.em = Date.now(); localStorage.setItem(KEY, JSON.stringify(S)); if (window.nuvem) nuvem.enviar(); }
+
+let S = carregar(), aba = 'mes', M = hoje().slice(0, 7), rascunho = { tipo: 'g', data: hoje() }, lerForm = null;
+
+// ---------- utilidades ----------
+const $ = s => document.querySelector(s);
+const esc = t => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const R = v => 'R$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtIn = v => v ? v.toFixed(2).replace('.', ',') : '';
+function lerValor(t) {
+  t = String(t || '').trim().replace(/[R$\s]/g, '');
+  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return Math.round(parseFloat(t) * 100) / 100 || 0;
+}
+const cat = id => S.cats.find(c => c.id === id);
+const fonte = id => S.fontes.find(f => f.id === id);
+const nomeRef = l => l.tipo === 'r' ? (fonte(l.ref) || { nome: 'Renda' }).nome : (cat(l.ref) || { nome: 'Sem categoria' }).nome;
+const doMes = m => S.lanc.filter(l => l.data.slice(0, 7) === m);
+const soma = a => a.reduce((s, l) => s + l.valor, 0);
+const gastoCat = (m, id) => soma(doMes(m).filter(l => l.tipo === 'g' && l.ref === id));
+const rendaMes = m => soma(doMes(m).filter(l => l.tipo === 'r'));
+const gastoMes = m => soma(doMes(m).filter(l => l.tipo === 'g'));
+const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
+const barra = p => `<div class="barra"><i style="width:${Math.min(100, Math.max(0, p))}%"></i></div>`;
+const nomeMes = m => { const [a, b] = m.split('-'); return MESES[b - 1] + ' de ' + a; };
+const mesCurto = m => { const [a, b] = m.split('-'); return MESES[b - 1].slice(0, 3).toLowerCase() + '/' + a.slice(2); };
+const dm = d => d.slice(8) + '/' + d.slice(5, 7);
+function moverMes(m, d) { let [a, b] = m.split('-').map(Number); b += d; while (b < 1) { b += 12; a--; } while (b > 12) { b -= 12; a++; } return a + '-' + String(b).padStart(2, '0'); }
+function mesesEntre(a, b) { const [a1, a2] = a.split('-').map(Number), [b1, b2] = b.split('-').map(Number); return (b1 - a1) * 12 + (b2 - a2) + 1; }
+const dataPadrao = m => m === hoje().slice(0, 7) ? hoje() : m + '-01';
+const limiteDe = id => S.metas.find(m => m.tipo === 'limite' && m.cat === id);
+
+// ---------- navegação ----------
+function render() {
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
+  $('#btAjustes').textContent = aba === 'ajustes' ? 'Fechar' : 'Ajustes';
+  $('#titulo').textContent = aba === 'ajustes' ? 'Ajustes' : 'Finanças';
+  $('main').innerHTML = { mes: telaMes, lancar: telaLancar, analise: telaAnalise, metas: telaMetas, ajustes: telaAjustes }[aba]();
+  if (aba === 'lancar') lerForm = ligarForm($('#f'), rascunho);
+}
+function ir(a) { aba = a; render(); scrollTo(0, 0); }
+const navMes = () => `<div class="mesnav"><button onclick="M=moverMes(M,-1);render()">‹</button><b>${nomeMes(M)}</b><button onclick="M=moverMes(M,1);render()">›</button></div>`;
+
+function abrirModal(h) { fecharModal(); const d = document.createElement('div'); d.className = 'modal'; d.id = 'modal'; d.innerHTML = `<div>${h}</div>`; d.onclick = e => { if (e.target === d) fecharModal(); }; document.body.appendChild(d); }
+function fecharModal() { const m = $('#modal'); if (m) m.remove(); }
+
+// ---------- tela: Mês ----------
+function pendentes(m) {
+  const g = doMes(m), p = [];
+  S.fontes.forEach(f => { if (f.fixa && f.valor > 0 && !g.some(l => l.tipo === 'r' && l.ref === f.id)) p.push({ tipo: 'r', ref: f.id, nome: f.nome, valor: f.valor }); });
+  S.cats.forEach(c => { if (c.fixo > 0 && !g.some(l => l.tipo === 'g' && l.ref === c.id)) p.push({ tipo: 'g', ref: c.id, nome: c.nome, valor: c.fixo }); });
+  return p;
+}
+function lancarFixo(tipo, ref) {
+  const p = pendentes(M).find(x => x.tipo === tipo && x.ref === ref); if (!p) return;
+  S.lanc.push({ id: uid(), tipo, ref, valor: p.valor, data: dataPadrao(M), desc: 'Fixo do mês', criado: hoje() });
+}
+function linhaValor(nome, v, extra, onclick) {
+  return `<div class="linha clica" onclick="${onclick}"><span>${esc(nome)}${extra || ''}</span><span class="num ${v ? '' : 'mut'}">${R(v)} ›</span></div>`;
+}
+function telaMes() {
+  const r = rendaMes(M), g = gastoMes(M);
+  let h = navMes();
+  if (!S.lanc.length) h += `<div class="cartao"><b>Primeiro passo</b><p>Em <u onclick="ir('ajustes')">Ajustes</u>, cadastre sua renda fixa e o valor das contas fixas (aluguel, luz...). Elas vão aparecer todo mês para lançar com um toque. No dia a dia, use a aba Lançar.</p></div>`;
+  h += `<div class="cartao">
+    <div class="linha"><span>Renda</span><span class="num">${R(r)}</span></div>
+    <div class="linha"><span>Gastos</span><span class="num">${R(g)}</span></div>
+    <div class="linha sem" style="padding-top:9px"><b>Saldo</b><span class="num grande">${R(r - g)}</span></div></div>`;
+  const pend = pendentes(M);
+  if (pend.length) {
+    h += `<h2>Fixos que faltam lançar</h2>` + pend.map(p => `<div class="linha"><span>${esc(p.nome)}<br><span class="mut">${p.tipo === 'r' ? 'renda fixa' : 'conta fixa'}</span></span><span class="num">${R(p.valor)} <button onclick="lancarFixo('${p.tipo}','${p.ref}');salvar();render()">Lançar</button></span></div>`).join('')
+      + `<p><button onclick="pendentes(M).forEach(p=>lancarFixo(p.tipo,p.ref));salvar();render()">Lançar todos</button></p>`;
+  }
+  h += `<h2>Renda <span class="mut num">${R(r)}</span></h2>`;
+  h += S.fontes.map(f => linhaValor(f.nome, soma(doMes(M).filter(l => l.tipo === 'r' && l.ref === f.id)), '', `verLista('r','${f.id}')`)).join('') || '<p class="mut">Nenhuma fonte de renda. Crie em Ajustes.</p>';
+  S.grupos.forEach(gr => {
+    const cs = S.cats.filter(c => c.grupo === gr.id);
+    const tot = cs.reduce((s, c) => s + gastoCat(M, c.id), 0);
+    h += `<h2>${esc(gr.nome)} <span class="mut num">${R(tot)}</span></h2>`;
+    h += cs.map(c => {
+      const v = gastoCat(M, c.id), lim = limiteDe(c.id);
+      const extra = lim ? `<br><span class="mut">limite ${R(lim.valor)}${v > lim.valor ? ' · <b>passou ' + R(v - lim.valor) + '</b>' : ''}</span>` : '';
+      return linhaValor(c.nome, v, extra, `verLista('g','${c.id}')`);
+    }).join('') || '<p class="mut">Sem categorias neste grupo.</p>';
+  });
+  h += `<p style="margin-top:20px"><button onclick="verTodos()">Ver todos os lançamentos do mês</button></p>`;
+  return h;
+}
+function listaLanc(arr) {
+  return arr.slice().sort((a, b) => b.data.localeCompare(a.data)).map(l => `<div class="linha clica" onclick="editar('${l.id}')"><span>${dm(l.data)} · ${esc(l.desc || nomeRef(l))}<br><span class="mut">${esc(nomeRef(l))}</span></span><span class="num">${l.tipo === 'r' ? '+ ' : ''}${R(l.valor)}</span></div>`).join('');
+}
+function verLista(tipo, ref) {
+  const nome = tipo === 'r' ? fonte(ref).nome : cat(ref).nome;
+  const arr = doMes(M).filter(l => l.tipo === tipo && l.ref === ref);
+  abrirModal(`<h2 style="margin-top:0">${esc(nome)}</h2><p class="mut">${nomeMes(M)} · total ${R(soma(arr))}</p>${listaLanc(arr) || '<p class="mut">Nada lançado neste mês.</p>'}
+    <div class="dupla"><button onclick="fecharModal()">Fechar</button><button class="preto" onclick="editar({tipo:'${tipo}',ref:'${ref}',data:dataPadrao(M)})">Adicionar</button></div>`);
+}
+function verTodos() {
+  abrirModal(`<h2 style="margin-top:0">Lançamentos de ${nomeMes(M)}</h2>${listaLanc(doMes(M)) || '<p class="mut">Nada lançado neste mês.</p>'}<div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+}
+
+// ---------- formulário de lançamento ----------
+function formHTML(l) {
+  const opsCat = S.grupos.map(g => `<optgroup label="${esc(g.nome)}">` + S.cats.filter(c => c.grupo === g.id).map(c => `<option value="${c.id}" ${l.ref === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('') + '</optgroup>').join('');
+  const opsFonte = S.fontes.map(f => `<option value="${f.id}" ${l.ref === f.id ? 'selected' : ''}>${esc(f.nome)}</option>`).join('');
+  const jun = S.metas.filter(m => m.tipo === 'juntar');
+  return `<div class="seg"><button type="button" data-t="g">Gasto</button><button type="button" data-t="r">Renda</button></div>
+    <label>Valor (R$)</label><input name="valor" inputmode="decimal" placeholder="0,00" value="${fmtIn(l.valor)}">
+    <div data-so="g"><label>Categoria</label><select name="cat">${opsCat}</select></div>
+    <div data-so="r"><label>Fonte de renda</label><select name="fonte">${opsFonte}</select></div>
+    ${jun.length ? `<div data-so="meta"><label>Vai para alguma meta? (opcional)</label><select name="meta"><option value="">Não</option>${jun.map(m => `<option value="${m.id}" ${l.meta === m.id ? 'selected' : ''}>${esc(m.nome)}</option>`).join('')}</select></div>` : ''}
+    <label>Data</label><input name="data" type="date" value="${l.data || hoje()}">
+    <label>Descrição (opcional)</label><input name="desc" value="${esc(l.desc || '')}" placeholder="Ex.: presente de aniversário">`;
+}
+function ligarForm(el, l) {
+  let t = l.tipo || 'g';
+  const q = s => el.querySelector(s);
+  const upd = () => {
+    el.querySelectorAll('.seg button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+    q('[data-so=g]').style.display = t === 'g' ? '' : 'none';
+    q('[data-so=r]').style.display = t === 'r' ? '' : 'none';
+    const mm = q('[data-so=meta]');
+    if (mm) { const c = cat(q('[name=cat]').value); mm.style.display = t === 'g' && c && c.regra === 'g' ? '' : 'none'; }
+  };
+  el.querySelectorAll('.seg button').forEach(b => b.onclick = () => { t = b.dataset.t; upd(); });
+  q('[name=cat]').onchange = upd;
+  upd();
+  return () => {
+    const v = lerValor(q('[name=valor]').value);
+    if (!(v > 0)) { alert('Digite um valor.'); return null; }
+    const r = { tipo: t, valor: v, data: q('[name=data]').value || hoje(), desc: q('[name=desc]').value.trim() };
+    r.ref = t === 'g' ? q('[name=cat]').value : q('[name=fonte]').value;
+    if (!r.ref) { alert(t === 'r' ? 'Crie uma fonte de renda em Ajustes.' : 'Crie uma categoria em Ajustes.'); return null; }
+    const mm = q('[data-so=meta]');
+    r.meta = mm && mm.style.display !== 'none' ? q('[name=meta]').value : '';
+    return r;
+  };
+}
+function editar(x) {
+  const l = typeof x === 'string' ? S.lanc.find(z => z.id === x) : x, novo = !l.id;
+  abrirModal(`<h2 style="margin-top:0">${novo ? 'Novo lançamento' : 'Editar lançamento'}</h2><div id="fm">${formHTML(l)}</div>
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
+  const ler = ligarForm($('#fm'), l);
+  $('#slv').onclick = () => {
+    const r = ler(); if (!r) return;
+    if (novo) { r.id = uid(); r.criado = hoje(); S.lanc.push(r); } else Object.assign(l, r);
+    salvar(); fecharModal(); render();
+  };
+  if (!novo) $('#apg').onclick = () => { if (confirm('Apagar este lançamento?')) { S.lanc = S.lanc.filter(z => z !== l); salvar(); fecharModal(); render(); } };
+}
+
+// ---------- tela: Lançar ----------
+function telaLancar() {
+  const deHoje = S.lanc.filter(l => l.criado === hoje());
+  return `<h2 style="margin-top:4px">Novo lançamento</h2><div id="f">${formHTML(rascunho)}</div>
+    <button class="preto" style="width:100%" onclick="salvarNovo()">Salvar</button><p id="ok"></p>
+    <h2>Lançados hoje</h2>${listaLanc(deHoje) || '<p class="mut">Nada ainda.</p>'}
+    <h2>Outras formas de lançar</h2>
+    <div class="cartao"><b>Por print</b><p class="mut">Em breve: mande o print do comprovante e o app lê o valor e sugere a categoria.</p></div>
+    <div class="cartao"><b>Por extrato do banco</b><p class="mut">Em breve: envie o arquivo do extrato (PDF, OFX ou CSV) e o app separa os gastos.</p></div>`;
+}
+function salvarNovo() {
+  const r = lerForm(); if (!r) return;
+  r.id = uid(); r.criado = hoje(); S.lanc.push(r); salvar();
+  rascunho = { tipo: r.tipo, ref: r.ref, data: r.data };
+  render();
+  $('#ok').textContent = `Salvo: ${R(r.valor)} em ${nomeRef(r)}.`;
+}
+
+// ---------- tela: Análise ----------
+function telaAnalise() {
+  const r = rendaMes(M), g = doMes(M).filter(l => l.tipo === 'g');
+  const por = x => soma(g.filter(l => (cat(l.ref) || {}).regra === x));
+  const n = por('n'), p = por('p'), gu = r - n - p;
+  let h = navMes();
+  if (M === hoje().slice(0, 7)) h += `<p class="mut">Este mês ainda está em andamento: a análise usa o que já foi lançado.</p>`;
+
+  h += `<h2>Regra 50-30-20</h2>`;
+  if (!r) h += `<p class="mut">Lance a renda deste mês para ver a divisão.</p>`;
+  else {
+    const item = (nome, v, ideal, txt) => `<div class="cartao"><div class="linha sem"><b>${nome}</b><span class="num">${R(v)} · ${pct(v, r)}%</span></div>${barra(pct(v, r))}<span class="mut">Ideal: ${ideal}% da renda (${R(r * ideal / 100)})</span>${txt ? `<p>${txt}</p>` : ''}</div>`;
+    h += item('Necessário', n, 50, n > r * .5 ? `Passou do ideal em ${R(n - r * .5)}.` : 'Dentro do ideal.');
+    h += item('Pessoal', p, 30, p > r * .3 ? `Cortando ${R(p - r * .3)} dos gastos pessoais você chega aos 30%.` : 'Dentro do ideal.');
+    h += item('Guardado ou sobrando', Math.max(0, gu), 20,
+      gu < 0 ? `<b>Você gastou ${R(-gu)} a mais do que recebeu.</b>` : gu < r * .2 ? `Faltam ${R(r * .2 - gu)} para guardar 20%.` : 'Você está guardando o ideal ou mais.');
+    h += `<p class="mut">Necessário = contas e o básico. Pessoal = lazer, jogos, compras. Guardado = o que foi para reserva ou sobrou. O tipo de cada categoria pode ser mudado em Ajustes.</p>`;
+  }
+
+  h += `<h2>Comparado com os meses anteriores</h2>`;
+  const ant = [];
+  for (let i = 1; i <= 12 && ant.length < 3; i++) { const m = moverMes(M, -i); if (doMes(m).length) ant.push(m); }
+  if (!ant.length) h += `<p class="mut">Ainda não há meses anteriores lançados para comparar.</p>`;
+  else {
+    const ls = S.cats.map(c => { const a = gastoCat(M, c.id), med = ant.reduce((s, m) => s + gastoCat(m, c.id), 0) / ant.length; return { c, a, med, d: a - med }; }).filter(x => x.a || x.med);
+    const subiu = ls.filter(x => x.d >= 20 && x.a > x.med * 1.2).sort((a, b) => b.d - a.d);
+    const pend = pendentes(M).map(p => p.ref);
+    const caiu = ls.filter(x => x.d <= -20 && x.a < x.med * .8 && !pend.includes(x.c.id)).sort((a, b) => a.d - b.d);
+    const linha = x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">média ${R(x.med)}${x.med ? ` · ${x.d > 0 ? '+' : ''}${Math.round((x.a / x.med - 1) * 100)}%` : ' · novo'}</span></span><span class="num">${R(x.a)}</span></div>`;
+    h += `<p class="mut">Média de: ${ant.map(mesCurto).join(', ')}.</p>`;
+    if (subiu.length) {
+      h += `<p><b>Gastou mais em</b></p>` + subiu.map(x => linha(x) + `<p class="mut">Voltando à média, sobram ${R(x.d)}.</p>`).join('');
+      h += `<p><b>Total acima da média: ${R(subiu.reduce((s, x) => s + x.d, 0))}</b></p>`;
+    } else h += `<p>Nenhuma categoria subiu muito. Bom sinal.</p>`;
+    if (caiu.length) h += `<p style="margin-top:16px"><b>Gastou menos em</b></p>` + caiu.map(linha).join('');
+  }
+
+  const top = S.cats.filter(c => c.regra === 'p').map(c => ({ c, a: gastoCat(M, c.id) })).filter(x => x.a > 0).sort((a, b) => b.a - a.a).slice(0, 5);
+  if (top.length) {
+    h += `<h2>Onde é mais fácil cortar</h2><p class="mut">Seus maiores gastos pessoais e quanto sobra cortando 20% de cada um:</p>`
+      + top.map(x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">${R(x.a)} no mês</span></span><span class="num">− ${R(x.a * .2)}</span></div>`).join('')
+      + `<p><b>Economia possível: ${R(top.reduce((s, x) => s + x.a * .2, 0))} por mês</b></p>`;
+  }
+  return h;
+}
+
+// ---------- tela: Metas ----------
+function telaMetas() {
+  const lim = S.metas.filter(m => m.tipo === 'limite'), jun = S.metas.filter(m => m.tipo === 'juntar');
+  let h = navMes() + `<h2>Limites de gasto por mês</h2>`;
+  h += lim.map(m => {
+    const c = cat(m.cat), v = c ? gastoCat(M, c.id) : 0;
+    return `<div class="cartao"><div class="linha sem"><b>${esc(c ? c.nome : '(categoria apagada)')}</b><button class="link" onclick="editarMeta('${m.id}')">Editar</button></div>
+      ${barra(pct(v, m.valor))}<span class="num">${R(v)} de ${R(m.valor)} (${pct(v, m.valor)}%)</span>
+      ${v > m.valor ? `<p><b>Passou ${R(v - m.valor)} do limite.</b></p>` : `<p class="mut">Ainda pode gastar ${R(m.valor - v)}.</p>`}</div>`;
+  }).join('') || '<p class="mut">Nenhum limite ainda. Ex.: Jogos no máximo R$ 200 por mês.</p>';
+  h += `<button onclick="editarMeta({tipo:'limite'})">+ Novo limite</button>`;
+
+  h += `<h2>Juntar dinheiro</h2>`;
+  h += jun.map(m => {
+    const v = soma(S.lanc.filter(l => l.meta === m.id)), falta = Math.max(0, m.valor - v);
+    const meses = m.prazo ? mesesEntre(hoje().slice(0, 7), m.prazo) : 0;
+    const dica = falta === 0 ? '<b>Meta alcançada!</b>'
+      : m.prazo ? (meses > 0 ? `Faltam ${R(falta)}. Para chegar até ${nomeMes(m.prazo)}, guarde ${R(falta / meses)} por mês.` : `Faltam ${R(falta)}. O prazo já passou.`)
+      : `Faltam ${R(falta)}.`;
+    return `<div class="cartao"><div class="linha sem"><b>${esc(m.nome)}</b><button class="link" onclick="editarMeta('${m.id}')">Editar</button></div>
+      ${barra(pct(v, m.valor))}<span class="num">${R(v)} de ${R(m.valor)} (${pct(v, m.valor)}%)</span><p>${dica}</p>
+      <button onclick="guardarNaMeta('${m.id}')">Guardei dinheiro</button></div>`;
+  }).join('') || '<p class="mut">Nenhuma meta ainda. Ex.: juntar R$ 5.000 para uma viagem até julho.</p>';
+  h += `<button onclick="editarMeta({tipo:'juntar'})">+ Nova meta</button>`;
+  return h;
+}
+function guardarNaMeta(id) {
+  const m = S.metas.find(x => x.id === id), c = S.cats.find(c => c.regra === 'g');
+  if (!c) { alert('Crie em Ajustes uma categoria do tipo Guardar.'); return; }
+  editar({ tipo: 'g', ref: c.id, meta: id, data: hoje(), desc: 'Meta: ' + m.nome });
+}
+function editarMeta(x) {
+  const m = typeof x === 'string' ? S.metas.find(z => z.id === x) : x, novo = !m.id;
+  const campos = m.tipo === 'limite'
+    ? `<label>Categoria</label><select name="cat">${S.cats.filter(c => c.regra !== 'g').map(c => `<option value="${c.id}" ${m.cat === c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')}</select>
+       <label>Gastar no máximo por mês (R$)</label><input name="valor" inputmode="decimal" value="${fmtIn(m.valor)}">`
+    : `<label>Nome da meta</label><input name="nome" value="${esc(m.nome || '')}" placeholder="Ex.: Viagem de férias">
+       <label>Quanto quer juntar (R$)</label><input name="valor" inputmode="decimal" value="${fmtIn(m.valor)}">
+       <label>Até quando (opcional)</label><input name="prazo" type="month" value="${m.prazo || ''}">`;
+  abrirModal(`<h2 style="margin-top:0">${m.tipo === 'limite' ? 'Limite de gasto' : 'Meta para juntar'}</h2>${campos}
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
+  $('#slv').onclick = () => {
+    const v = lerValor($('#modal [name=valor]').value); if (!(v > 0)) { alert('Digite um valor.'); return; }
+    m.valor = v;
+    if (m.tipo === 'limite') {
+      m.cat = $('#modal [name=cat]').value;
+      if (S.metas.some(z => z !== m && z.tipo === 'limite' && z.cat === m.cat)) { alert('Essa categoria já tem um limite.'); return; }
+    } else {
+      m.nome = $('#modal [name=nome]').value.trim() || 'Minha meta'; m.prazo = $('#modal [name=prazo]').value;
+    }
+    if (novo) { m.id = uid(); S.metas.push(m); }
+    salvar(); fecharModal(); render();
+  };
+  if (!novo) $('#apg').onclick = () => {
+    if (!confirm('Apagar esta meta?')) return;
+    S.metas = S.metas.filter(z => z !== m); S.lanc.forEach(l => { if (l.meta === m.id) l.meta = ''; });
+    salvar(); fecharModal(); render();
+  };
+}
+
+// ---------- tela: Ajustes ----------
+function telaAjustes() {
+  let h = `<h2>Renda</h2><p class="mut">Renda fixa com valor aparece todo mês em "Fixos que faltam lançar".</p>`;
+  h += S.fontes.map(f => `<div class="linha clica" onclick="editarFonte('${f.id}')"><span>${esc(f.nome)}<br><span class="mut">${f.fixa ? 'fixa' + (f.valor ? ' · ' + R(f.valor) : '') : 'variável'}</span></span><span>›</span></div>`).join('');
+  h += `<p><button onclick="editarFonte({})">+ Fonte de renda</button></p>`;
+
+  h += `<h2>Grupos e categorias</h2><p class="mut">O tipo (Necessário, Pessoal ou Guardar) é usado na regra 50-30-20. Categoria com valor fixo aparece todo mês para lançar com um toque.</p>`;
+  S.grupos.forEach(g => {
+    h += `<div class="linha" style="border-bottom:1px solid #000;margin-top:12px"><b>${esc(g.nome)}</b><button class="link" onclick="editarGrupo('${g.id}')">Renomear</button></div>`;
+    h += S.cats.filter(c => c.grupo === g.id).map(c => `<div class="linha clica" onclick="editarCat('${c.id}')"><span>${esc(c.nome)}<br><span class="mut">${TIPOS[c.regra]}${c.fixo ? ' · fixo ' + R(c.fixo) : ''}</span></span><span>›</span></div>`).join('');
+    h += `<p><button onclick="editarCat({grupo:'${g.id}',regra:'p'})">+ Categoria</button></p>`;
+  });
+  h += `<p><button onclick="editarGrupo({})">+ Novo grupo</button></p>`;
+
+  const nv = window.nuvem ? nuvem.info : { estado: 'conectando' };
+  const status = nv.estado === 'ok' ? `Salvo na nuvem${nv.hora ? ' às ' + nv.hora : ''}.`
+    : nv.estado === 'erro' ? `Não foi possível falar com a nuvem (${esc(nv.erro)}). Os dados continuam salvos neste aparelho e sobem quando der.`
+    : 'Conectando à nuvem...';
+  let c = `<h2 style="margin-top:4px">Sua conta</h2><div class="cartao"><p><b>${status}</b></p>`;
+  if (nv.usuario) c += `<p>Conta: <b>${esc(nv.usuario)}</b>. Com esse nome e a senha você abre seus dados em outro celular.</p>`;
+  else if (nv.estado === 'ok') c += `<p>Sua conta está ligada a este celular, sem login. Para não perder os dados se trocar de celular ou apagar o app, crie um nome e uma senha.</p>
+    <div class="dupla"><button class="preto" onclick="formSenha('criar')">Criar senha</button><button onclick="formSenha('entrar')">Já tenho: entrar</button></div>`;
+  c += `<p class="mut">Ninguém além de você consegue ver estes dados: a nuvem só entrega cada conta para o próprio dono.</p></div>`;
+  h = c + h;
+  h += `<h2>Backup em arquivo</h2><div class="cartao">
+    <div class="dupla"><button onclick="exportar()">Baixar backup</button><button onclick="$('#arq').click()">Restaurar backup</button></div>
+    <input type="file" id="arq" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])"></div>
+    <p><button onclick="apagarTudo()">Apagar tudo e começar de novo</button></p>`;
+  return h;
+}
+function editarFonte(x) {
+  const f = typeof x === 'string' ? fonte(x) : x, novo = !f.id;
+  abrirModal(`<h2 style="margin-top:0">${novo ? 'Nova fonte de renda' : 'Fonte de renda'}</h2>
+    <label>Nome</label><input name="nome" value="${esc(f.nome || '')}" placeholder="Ex.: Salário, Freela">
+    <label style="display:flex;align-items:center;margin-bottom:12px"><input type="checkbox" name="fixa" ${f.fixa ? 'checked' : ''}>Recebo todo mês (renda fixa)</label>
+    <label>Valor mensal (se for fixa)</label><input name="valor" inputmode="decimal" value="${fmtIn(f.valor)}">
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
+  $('#slv').onclick = () => {
+    f.nome = $('#modal [name=nome]').value.trim(); if (!f.nome) { alert('Digite um nome.'); return; }
+    f.fixa = $('#modal [name=fixa]').checked; f.valor = lerValor($('#modal [name=valor]').value);
+    if (novo) { f.id = uid(); S.fontes.push(f); }
+    salvar(); fecharModal(); render();
+  };
+  if (!novo) $('#apg').onclick = () => apagarCom('fonte', f);
+}
+function editarCat(x) {
+  const c = typeof x === 'string' ? cat(x) : x, novo = !c.id;
+  abrirModal(`<h2 style="margin-top:0">${novo ? 'Nova categoria' : 'Categoria'}</h2>
+    <label>Nome</label><input name="nome" value="${esc(c.nome || '')}" placeholder="Ex.: Academia">
+    <label>Grupo</label><select name="grupo">${S.grupos.map(g => `<option value="${g.id}" ${c.grupo === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select>
+    <label>Tipo</label><select name="regra">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${c.regra === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
+    <label>Valor fixo por mês (deixe vazio se varia)</label><input name="fixo" inputmode="decimal" value="${fmtIn(c.fixo)}">
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
+  $('#slv').onclick = () => {
+    c.nome = $('#modal [name=nome]').value.trim(); if (!c.nome) { alert('Digite um nome.'); return; }
+    c.grupo = $('#modal [name=grupo]').value; c.regra = $('#modal [name=regra]').value; c.fixo = lerValor($('#modal [name=fixo]').value);
+    if (novo) { c.id = uid(); S.cats.push(c); }
+    salvar(); fecharModal(); render();
+  };
+  if (!novo) $('#apg').onclick = () => apagarCom('cat', c);
+}
+function apagarCom(tipo, obj) {
+  const ls = S.lanc.filter(l => l.ref === obj.id);
+  if (!confirm(ls.length ? `Apagar "${obj.nome}"? Os ${ls.length} lançamentos dela também serão apagados.` : `Apagar "${obj.nome}"?`)) return;
+  S.lanc = S.lanc.filter(l => l.ref !== obj.id);
+  if (tipo === 'fonte') S.fontes = S.fontes.filter(f => f !== obj);
+  else { S.cats = S.cats.filter(c => c !== obj); S.metas = S.metas.filter(m => m.cat !== obj.id); }
+  salvar(); fecharModal(); render();
+}
+function editarGrupo(x) {
+  const g = typeof x === 'string' ? S.grupos.find(z => z.id === x) : x, novo = !g.id;
+  const vazio = !S.cats.some(c => c.grupo === g.id);
+  abrirModal(`<h2 style="margin-top:0">${novo ? 'Novo grupo' : 'Grupo'}</h2>
+    <label>Nome</label><input name="nome" value="${esc(g.nome || '')}" placeholder="Ex.: Filhos, Carro">
+    ${!novo && !vazio ? '<p class="mut">Para apagar o grupo, apague ou mova as categorias dele antes.</p>' : ''}
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${!novo && vazio ? '<button id="apg">Apagar</button>' : ''}<button class="preto" id="slv">Salvar</button></div>`);
+  $('#slv').onclick = () => {
+    g.nome = $('#modal [name=nome]').value.trim(); if (!g.nome) { alert('Digite um nome.'); return; }
+    if (novo) { g.id = uid(); S.grupos.push(g); }
+    salvar(); fecharModal(); render();
+  };
+  if (!novo && vazio) $('#apg').onclick = () => { S.grupos = S.grupos.filter(z => z !== g); salvar(); fecharModal(); render(); };
+}
+function formSenha(modo) {
+  const criar = modo === 'criar';
+  abrirModal(`<h2 style="margin-top:0">${criar ? 'Criar senha' : 'Entrar com senha'}</h2>
+    ${criar ? '<p class="mut">Escolha um nome (só letras minúsculas, números, ponto ou traço) e uma senha de pelo menos 6 caracteres. Anote: se esquecer a senha, não tem como recuperar.</p>'
+            : '<p class="mut">Os dados deste celular serão trocados pelos dados da sua conta.</p>'}
+    <label>Nome</label><input name="nome" autocapitalize="none" autocorrect="off" placeholder="ex.: pedro">
+    <label>Senha</label><input name="senha" type="password">
+    ${criar ? '<label>Repita a senha</label><input name="senha2" type="password">' : ''}
+    <p id="erroSenha"></p>
+    <div class="dupla"><button onclick="fecharModal()">Cancelar</button><button class="preto" id="slv">${criar ? 'Criar' : 'Entrar'}</button></div>`);
+  $('#slv').onclick = async () => {
+    const nome = $('#modal [name=nome]').value.trim().toLowerCase(), senha = $('#modal [name=senha]').value;
+    const erro = t => $('#erroSenha').innerHTML = `<b>${t}</b>`;
+    if (!/^[a-z0-9._-]{3,30}$/.test(nome)) return erro('Nome com 3 a 30 caracteres: letras minúsculas, números, ponto ou traço.');
+    if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.');
+    if (criar && senha !== $('#modal [name=senha2]').value) return erro('As senhas não são iguais.');
+    $('#slv').disabled = true;
+    try { await (criar ? nuvem.criarSenha(nome, senha) : nuvem.entrar(nome, senha)); fecharModal(); render(); alert(criar ? 'Senha criada.' : 'Pronto, seus dados foram carregados.'); }
+    catch (e) { $('#slv').disabled = false; erro(nuvem.erroTexto(e)); }
+  };
+}
+function exportar() {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(S, null, 1)], { type: 'application/json' }));
+  a.download = 'financas-backup-' + hoje() + '.json'; a.click();
+}
+function importar(file) {
+  if (!file) return;
+  file.text().then(t => {
+    try { const s = JSON.parse(t); if (!s.v || !s.lanc) throw 0; if (!confirm('Substituir os dados atuais por este backup?')) return; S = s; salvar(); render(); alert('Backup restaurado.'); }
+    catch (e) { alert('Esse arquivo não é um backup válido.'); }
+  });
+}
+function apagarTudo() {
+  if (!confirm('Apagar TODOS os lançamentos, metas e categorias deste aparelho?')) return;
+  if (!confirm('Tem certeza? Isso não pode ser desfeito.')) return;
+  S = padrao(); salvar(); ir('mes');
+}
+
+render();
+</script>
+<script type="module">
+// ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
+import { getAuth, onAuthStateChanged, signInAnonymously, EmailAuthProvider, linkWithCredential, signInWithEmailAndPassword } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-auth.js';
+import { getFirestore, doc, setDoc, onSnapshot } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-firestore.js';
+
+const app = initializeApp({
+  apiKey: 'AIzaSyBr7KQ7nk2LgMoUOq9noSMOCL-WkWDym4s',
+  authDomain: 'financas-47443.firebaseapp.com',
+  projectId: 'financas-47443',
+  storageBucket: 'financas-47443.firebasestorage.app',
+  messagingSenderId: '886986160261',
+  appId: '1:886986160261:web:e39a84bef9a00fc12b91ec'
+});
+const auth = getAuth(app), db = getFirestore(app);
+const DOMINIO = '@financas-47443.firebaseapp.com'; // o "nome" vira um e-mail interno, nunca usado para enviar nada
+const info = { estado: 'conectando', hora: '', erro: '', usuario: '' };
+let user = null, parar = null, timer = null, trocando = false;
+const agora = () => new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+const atualizar = () => { if (aba === 'ajustes') render(); };
+const falhou = e => { info.estado = 'erro'; info.erro = e.code || e.message; atualizar(); };
+
+function enviar() {
+  if (!user) return;
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    setDoc(doc(db, 'usuarios', user.uid), { dados: JSON.stringify(S), em: S.em || Date.now() })
+      .then(() => { info.estado = 'ok'; info.hora = agora(); info.erro = ''; atualizar(); }, falhou);
+  }, 800);
+}
+
+onAuthStateChanged(auth, u => {
+  if (parar) { parar(); parar = null; }
+  user = u;
+  if (!u) { info.estado = 'conectando'; signInAnonymously(auth).catch(falhou); return; }
+  info.usuario = u.isAnonymous ? '' : (u.email || '').replace(DOMINIO, '');
+  let primeira = true;
+  parar = onSnapshot(doc(db, 'usuarios', u.uid), snap => {
+    const r = snap.exists() ? snap.data() : null;
+    if (r && (trocando || !S.em || r.em > S.em)) {
+      // a nuvem tem dados mais novos (outro celular, ou entrou com senha): usa os da nuvem
+      try { S = JSON.parse(r.dados); localStorage.setItem(KEY, JSON.stringify(S)); render(); } catch (e) {}
+    } else if (primeira && (!r || r.em < S.em)) enviar(); // nuvem vazia ou mais antiga: manda os deste celular
+    trocando = false; primeira = false;
+    if (r) { info.estado = 'ok'; info.hora = info.hora || agora(); info.erro = ''; }
+    atualizar();
+  }, falhou);
+});
+
+window.nuvem = {
+  info, enviar,
+  async criarSenha(nome, senha) {
+    await linkWithCredential(user, EmailAuthProvider.credential(nome + DOMINIO, senha));
+    info.usuario = nome;
+  },
+  async entrar(nome, senha) {
+    trocando = true;
+    try { await signInWithEmailAndPassword(auth, nome + DOMINIO, senha); } catch (e) { trocando = false; throw e; }
+  },
+  erroTexto(e) {
+    const c = e.code || '';
+    if (c.includes('already-in-use')) return 'Esse nome já está em uso. Escolha outro.';
+    if (c.includes('invalid-credential') || c.includes('wrong-password') || c.includes('user-not-found')) return 'Nome ou senha errados.';
+    if (c.includes('weak-password')) return 'Senha fraca: use pelo menos 6 caracteres.';
+    if (c.includes('network')) return 'Sem internet. Tente de novo.';
+    if (c.includes('operation-not-allowed')) return 'O login com senha ainda não foi ligado no Firebase.';
+    return 'Não deu certo (' + c + ').';
+  }
+};
+</script>
+</body>
+</html>
