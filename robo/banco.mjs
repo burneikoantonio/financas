@@ -65,12 +65,14 @@ async function pessoa(cfg, rotulo) {
           const valor = Math.round(Math.abs(t.amount) * 100) / 100;
           if (!valor) continue;
           const desc = String(t.merchant?.name || t.description || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+          // compra parcelada no cartão: o app usa isso no alerta de parcelas
+          const parc = t.creditCardMetadata?.totalInstallments > 1 ? ` parcela ${t.creditCardMetadata.installmentNumber} de ${t.creditCardMetadata.totalInstallments}` : '';
           // a Pluggy pode recriar transações do cartão com outro id: também lembramos pela data+valor+descrição
           const chave = t.providerId ? 'p:' + t.providerId : `${data}|${valor.toFixed(2)}|${desc.toLowerCase()}`;
           if (vistos[t.id] || vistos[chave] || imps.has('pluggy:' + t.id)) continue;
           vistos[t.id] = vistos[chave] = hoje;
           const gasto = cartao ? t.amount > 0 : t.type === 'DEBIT';
-          const nova = { valor, tipo: gasto ? 'g' : 'r', data, desc, imp: 'pluggy:' + t.id, conta: `${nomeBanco} · ${cartao ? 'cartão' : 'conta'}` };
+          const nova = { valor, tipo: gasto ? 'g' : 'r', data, desc: (desc + parc).trim(), imp: 'pluggy:' + t.id, conta: `${nomeBanco} · ${cartao ? 'cartão' : 'conta'}` };
           if (!cartao && (t.operationType === 'TRANSFERENCIA_MESMA_INSTITUICAO' || /fatura/i.test(desc))) nova.sel = false;
           novos.push(nova);
         }

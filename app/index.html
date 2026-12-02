@@ -151,6 +151,7 @@ function render() {
   $('#pilula').style.visibility = ['mes', 'analise', 'metas'].includes(aba) ? 'visible' : 'hidden';
   $('main').innerHTML = { mes: telaMes, lancar: telaLancar, analise: telaAnalise, metas: telaMetas, ajustes: telaAjustes }[aba]();
   if (aba === 'lancar') lerForm = ligarForm($('#f'), rascunho);
+  if (aba === 'analise') ligarGraficos();
 }
 function ir(a) { aba = a; render(); scrollTo(0, 0); }
 const navMes = () => '';
@@ -208,6 +209,7 @@ function telaMes() {
       <button class="bloco" onclick="verTodos()"><span class="salmao" style="font-size:14px;font-weight:600">Gastos</span><span class="num" style="font-size:19px;font-weight:700">${R(g)}</span></button>
     </div></div>`;
 
+  h += resumoPlanoHTML() + alertasResumoHTML();
   const rendasFixas = S.fontes.filter(f => f.fixa && f.valor > 0);
   const rendaDe = id => soma(doMes(M).filter(l => l.tipo === 'r' && l.ref === id));
   if (rendasFixas.length && rendasFixas.some(f => !rendaDe(f.id))) {
@@ -342,6 +344,7 @@ function telaAnalise() {
   const n = por('n'), p = por('p'), gu = r - n - p;
   let h = navMes();
   if (M === hoje().slice(0, 7)) h += `<p class="mut">Este mês ainda está em andamento: a análise usa o que já foi lançado.</p>`;
+  h += graficosHTML() + alertasAnaliseHTML();
 
   h += `<h2>Regra 50-30-20</h2>`;
   if (!r) h += `<p class="mut">Lance a renda deste mês para ver a divisão.</p>`;
@@ -384,7 +387,7 @@ function telaAnalise() {
 // ---------- tela: Metas ----------
 function telaMetas() {
   const lim = S.metas.filter(m => m.tipo === 'limite'), jun = S.metas.filter(m => m.tipo === 'juntar');
-  let h = navMes() + `<h2>Limites de gasto por mês</h2>`;
+  let h = planoHTML() + `<h2>Limites de gasto por mês</h2>`;
   h += lim.map(m => {
     const c = cat(m.cat), v = c ? gastoCat(M, c.id) : 0;
     return `<div class="cartao"><div class="linha sem"><b>${esc(c ? c.nome : '(categoria apagada)')}</b><button class="link" onclick="editarMeta('${m.id}')">Editar</button></div>
@@ -564,9 +567,11 @@ function apagarTudo() {
   S = padrao(); salvar(); ir('mes');
 }
 
-render();
+// desenha só depois que graficos.js e importar.js carregaram (as telas usam funções deles)
+addEventListener("DOMContentLoaded", render);
 </script>
-<script src="importar.js?v=1796254709"></script>
+<script src="graficos.js?v=1796255114"></script>
+<script src="importar.js?v=1796255114"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
