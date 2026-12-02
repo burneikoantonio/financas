@@ -262,3 +262,52 @@ function salvarRev() {
   salvar(); fecharModal(); render();
   statusImp(n ? `${n} ${n > 1 ? 'lançamentos salvos' : 'lançamento salvo'}.` : 'Nada foi lançado.');
 }
+
+// ---------- pagamento com o iPhone (automação "Transação" do app Atalhos) ----------
+// O atalho abre .../financas/#novo=<valor>|<loja> (tudo codificado). O app abre o lançamento já preenchido.
+let depoisDeEntrar = null;
+function receberDeFora() {
+  const m = location.hash.match(/^#novo=(.*)$/);
+  if (!m) return;
+  history.replaceState(null, '', location.pathname + location.search);
+  let t = m[1];
+  for (let i = 0; i < 2 && /%[0-9a-f]{2}/i.test(t); i++) { try { t = decodeURIComponent(t); } catch (e) { break; } }
+  const sep = t.indexOf('|');
+  const x = { tipo: 'g', valor: lerValor(sep >= 0 ? t.slice(0, sep) : t), desc: limparDesc(sep >= 0 ? t.slice(sep + 1) : ''), data: hoje() };
+  const s = sugerir(x);
+  if (s) { x.tipo = s[0]; x.ref = s.slice(2); }
+  const abrir = () => {
+    const noSafari = !navigator.standalone && !matchMedia('(display-mode: standalone)').matches;
+    let aviso = '';
+    if (duplicado(x)) aviso += '<p class="salmao">Parece que esse pagamento já foi lançado hoje.</p>';
+    if (noSafari && window.nuvem && !nuvem.info.usuario) {
+      aviso += `<div class="cartao"><p><b>Você está no Safari.</b> Para este gasto ir para a mesma conta do app, entre aqui uma vez com o seu nome e senha.</p>
+        <button class="preto" style="width:100%" onclick="depoisDeEntrar=()=>abrirPagamento();formSenha('entrar')">Entrar com senha</button></div>`;
+    }
+    editar(x, 'Pagamento com o iPhone', aviso);
+  };
+  window.abrirPagamento = abrir;
+  let n = 0;
+  const esperar = () => (window.nuvem && nuvem.info.estado !== 'conectando') || n++ > 40 ? abrir() : setTimeout(esperar, 100);
+  esperar();
+}
+addEventListener('hashchange', receberDeFora);
+setTimeout(receberDeFora, 0);
+
+function comoAtalho() {
+  const link = location.origin + location.pathname + '#novo=';
+  abrirModal(`<h2>Configurar o atalho</h2>
+    <p class="mut">Faça isso uma vez em cada iPhone. Os nomes podem mudar um pouco conforme a versão do iOS.</p>
+    <ol style="padding-left:20px;line-height:1.55;margin:10px 0">
+      <li>Abra o app <b>Atalhos</b>, toque em <b>Automação</b> e depois no <b>+</b>.</li>
+      <li>Escolha <b>Transação</b> (Carteira). Marque os cartões que você usa, escolha <b>Executar Imediatamente</b> e toque em <b>Seguinte</b>.</li>
+      <li>Toque em <b>Nova Automação em Branco</b>.</li>
+      <li>Adicione a ação <b>Texto</b>. Dentro dela, toque em <b>Entrada do Atalho</b> e escolha <b>Quantia</b> (ou Valor). Digite uma barra em pé <b>|</b> e insira de novo <b>Entrada do Atalho</b>, agora escolhendo <b>Comerciante</b> (ou Estabelecimento).</li>
+      <li>Adicione a ação <b>Codificar URL</b>. Ela usa o Texto de cima sozinha.</li>
+      <li>Adicione a ação <b>Abrir URLs</b>, apague o que estiver nela, cole o endereço abaixo e, logo depois dele, insira a variável <b>URL Codificado</b>.</li>
+    </ol>
+    <div class="cartao" style="word-break:break-all;font-weight:700">${esc(link)}</div>
+    <button style="width:100%" onclick="navigator.clipboard.writeText('${link}').then(()=>this.textContent='Endereço copiado')">Copiar endereço</button>
+    <p class="mut" style="margin-top:14px">O atalho abre o Porquinho no Safari, não no ícone da tela inicial. Por isso, crie uma senha em Ajustes e, na primeira vez que o Safari abrir, entre com ela: assim o gasto vai para a sua conta.</p>
+    <div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+}

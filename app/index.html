@@ -119,7 +119,8 @@ const R = v => 'R$ ' + (v || 0).toLocaleString('pt-BR', { minimumFractionDigits:
 const fmtIn = v => v ? v.toFixed(2).replace('.', ',') : '';
 function lerValor(t) {
   t = String(t || '').trim().replace(/[R$\s]/g, '');
-  if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.');
+  if (t.includes(',') && t.includes('.')) t = t.lastIndexOf(',') > t.lastIndexOf('.') ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, ''); // 1.234,56 ou 1,234.56
+  else if (t.includes(',')) t = t.replace(',', '.');
   else if (/^\d{1,3}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
   return Math.round(parseFloat(t) * 100) / 100 || 0;
 }
@@ -297,9 +298,9 @@ function ligarForm(el, l) {
     return r;
   };
 }
-function editar(x) {
+function editar(x, titulo, aviso) {
   const l = typeof x === 'string' ? S.lanc.find(z => z.id === x) : x, novo = !l.id;
-  abrirModal(`<h2>${novo ? 'Novo lançamento' : 'Editar lançamento'}</h2><div id="fm">${formHTML(l)}</div>
+  abrirModal(`<h2>${titulo || (novo ? 'Novo lançamento' : 'Editar lançamento')}</h2>${aviso || ''}<div id="fm">${formHTML(l)}</div>
     <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
   const ler = ligarForm($('#fm'), l);
   $('#slv').onclick = () => {
@@ -463,6 +464,8 @@ function telaAjustes() {
     <div class="dupla"><button class="preto" onclick="formSenha('criar')">Criar senha</button><button onclick="formSenha('entrar')">Já tenho: entrar</button></div>`;
   c += `<p class="mut">Ninguém além de você consegue ver estes dados: a nuvem só entrega cada conta para o próprio dono.</p></div>`;
   h = c + h;
+  h += `<h2>Pagamentos com o iPhone</h2><div class="cartao"><p class="mut">Quando você paga aproximando o iPhone (Apple Pay), o app Atalhos pode abrir o Porquinho com o valor e a loja já preenchidos. Você só confere e salva.</p>
+    <div class="dupla"><button class="preto" onclick="comoAtalho()">Como configurar</button><button onclick="location.hash='novo='+encodeURIComponent('R$ 12,34|Teste do atalho')">Testar</button></div></div>`;
   h += `<h2>Backup em arquivo</h2><div class="cartao">
     <div class="dupla"><button onclick="exportar()">Baixar backup</button><button onclick="$('#arq').click()">Restaurar backup</button></div>
     <input type="file" id="arq" accept=".json,application/json" style="display:none" onchange="importar(this.files[0])"></div>
@@ -539,7 +542,7 @@ function formSenha(modo) {
     if (senha.length < 6) return erro('A senha precisa ter pelo menos 6 caracteres.');
     if (criar && senha !== $('#modal [name=senha2]').value) return erro('As senhas não são iguais.');
     $('#slv').disabled = true;
-    try { await (criar ? nuvem.criarSenha(nome, senha) : nuvem.entrar(nome, senha)); fecharModal(); render(); alert(criar ? 'Senha criada.' : 'Pronto, seus dados foram carregados.'); }
+    try { await (criar ? nuvem.criarSenha(nome, senha) : nuvem.entrar(nome, senha)); fecharModal(); render(); alert(criar ? 'Senha criada.' : 'Pronto, seus dados foram carregados.'); if (!criar && typeof depoisDeEntrar === 'function') { const f = depoisDeEntrar; depoisDeEntrar = null; setTimeout(f, 1500); } }
     catch (e) { $('#slv').disabled = false; erro(nuvem.erroTexto(e)); }
   };
 }
@@ -563,7 +566,7 @@ function apagarTudo() {
 
 render();
 </script>
-<script src="importar.js?v=1796252214"></script>
+<script src="importar.js?v=1796254206"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
