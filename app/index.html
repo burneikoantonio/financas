@@ -10,7 +10,8 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<!-- a fonte carrega sem segurar a tela: se a rede demorar, o app aparece com a fonte do sistema -->
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <title>Porquinho</title>
 <style>
 :root{--fundo:#141414;--cartao:#1F1F1F;--linha:#2A2A2A;--trilho:#2E2E2E;--texto:#F2F2EE;--sub:#A3A39E;--apagado:#8A8A86;--menta:#5DCAA5;--menta-claro:#9FE1CB;--menta-escuro:#04342C;--salmao:#F0997B;--azul:#85B7EB;--amarelo:#EFC56B}
@@ -562,7 +563,7 @@ function apagarTudo() {
 
 render();
 </script>
-<script src="importar.js?v=1796251963"></script>
+<script src="importar.js?v=1796252214"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
@@ -594,6 +595,8 @@ function enviar() {
   }, 800);
 }
 
+// só conecta depois que a página terminou de abrir (no Safari do iPhone, a conexão aberta cedo deixava a página "carregando" para sempre)
+function iniciarNuvem() {
 onAuthStateChanged(auth, u => {
   if (parar) { parar(); parar = null; }
   user = u;
@@ -611,6 +614,9 @@ onAuthStateChanged(auth, u => {
     atualizar();
   }, falhou);
 });
+}
+if (document.readyState === 'complete') setTimeout(iniciarNuvem, 300);
+else addEventListener('load', () => setTimeout(iniciarNuvem, 300), { once: true });
 
 window.nuvem = {
   info, enviar,
