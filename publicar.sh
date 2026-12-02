@@ -9,6 +9,9 @@ MSG=${1:-"Atualiza o app"}
 TMP=$(mktemp -d)
 trap 'rm -rf "$TMP"' EXIT
 
+# o celular sempre baixa a versão nova do importar.js (evita cópia antiga em cache)
+sed -i "" -E "s/(importar)\.js\?v=[0-9]+/\1.js?v=$(date +%s)/g" app/index.html
+
 find . -type f -not -path './.prefs/*' -not -name '.DS_Store' | sed 's|^\./||' | sort > "$TMP/arquivos.txt"
 
 base=$($GH api "repos/$REPO/git/ref/heads/main" --jq .object.sha 2>/dev/null || true)

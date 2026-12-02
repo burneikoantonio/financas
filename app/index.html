@@ -229,7 +229,7 @@ function editar(x) {
   $('#slv').onclick = () => {
     const r = ler(); if (!r) return;
     if (novo) { r.id = uid(); r.criado = hoje(); S.lanc.push(r); } else Object.assign(l, r);
-    salvar(); fecharModal(); render();
+    aprender(r); salvar(); fecharModal(); render();
   };
   if (!novo) $('#apg').onclick = () => { if (confirm('Apagar este lançamento?')) { S.lanc = S.lanc.filter(z => z !== l); salvar(); fecharModal(); render(); } };
 }
@@ -240,13 +240,18 @@ function telaLancar() {
   return `<h2 style="margin-top:4px">Novo lançamento</h2><div id="f">${formHTML(rascunho)}</div>
     <button class="preto" style="width:100%" onclick="salvarNovo()">Salvar</button><p id="ok"></p>
     <h2>Lançados hoje</h2>${listaLanc(deHoje) || '<p class="mut">Nada ainda.</p>'}
-    <h2>Outras formas de lançar</h2>
-    <div class="cartao"><b>Por print</b><p class="mut">Em breve: mande o print do comprovante e o app lê o valor e sugere a categoria.</p></div>
-    <div class="cartao"><b>Por extrato do banco</b><p class="mut">Em breve: envie o arquivo do extrato (PDF, OFX ou CSV) e o app separa os gastos.</p></div>`;
+    <h2>Lançar por print ou extrato</h2>
+    <p id="impStatus"></p>
+    <div class="cartao"><b>Por print</b><p class="mut">Print de um comprovante, de uma notificação do banco ou da lista de gastos no app do banco. A imagem é lida no próprio celular e não é enviada para lugar nenhum.</p>
+      <button onclick="$('#inPrint').click()">Escolher print</button>
+      <input type="file" id="inPrint" accept="image/*" multiple hidden onchange="lerPrints([...this.files]);this.value=''"></div>
+    <div class="cartao"><b>Por extrato do banco</b><p class="mut">Arquivo OFX, CSV ou PDF baixado do app ou do site do banco. OFX e CSV são os mais certeiros.</p>
+      <button onclick="$('#inExtrato').click()">Escolher arquivo</button>
+      <input type="file" id="inExtrato" accept=".ofx,.qfx,.csv,.pdf,.txt" multiple hidden onchange="lerExtratos([...this.files]);this.value=''"></div>`;
 }
 function salvarNovo() {
   const r = lerForm(); if (!r) return;
-  r.id = uid(); r.criado = hoje(); S.lanc.push(r); salvar();
+  r.id = uid(); r.criado = hoje(); S.lanc.push(r); aprender(r); salvar();
   rascunho = { tipo: r.tipo, ref: r.ref, data: r.data };
   render();
   $('#ok').textContent = `Salvo: ${R(r.valor)} em ${nomeRef(r)}.`;
@@ -482,6 +487,7 @@ function apagarTudo() {
 
 render();
 </script>
+<script src="importar.js?v=1796250695"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';
