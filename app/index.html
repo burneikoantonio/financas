@@ -4,53 +4,78 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Finanças">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Porquinho">
+<meta name="theme-color" content="#141414">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icone-180.png">
-<title>Finanças</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<title>Porquinho</title>
 <style>
-*{box-sizing:border-box}
-body{margin:0;font-family:-apple-system,system-ui,sans-serif;background:#fff;color:#000;font-size:16px}
-header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:1px solid #000;padding:calc(env(safe-area-inset-top) + 10px) 14px 10px;display:flex;align-items:center;justify-content:space-between}
-h1{font-size:20px;margin:0}
-h2{font-size:17px;margin:22px 0 8px}
-main{padding:14px 14px calc(80px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
-nav{position:fixed;bottom:0;left:0;right:0;display:flex;border-top:1px solid #000;background:#fff;padding-bottom:env(safe-area-inset-bottom)}
-nav button{flex:1;border:0;border-radius:0;background:none;padding:14px 0;font-size:14px}
-nav button.on{font-weight:700;text-decoration:underline}
-button{font:inherit;color:#000;background:#fff;border:1px solid #000;border-radius:6px;padding:8px 12px;cursor:pointer}
-button.preto{background:#000;color:#fff}
-button.link{border:0;padding:0;text-decoration:underline;background:none}
-input,select{font:inherit;width:100%;padding:10px;border:1px solid #000;border-radius:6px;background:#fff;color:#000;margin:4px 0 12px}
-input[type=checkbox]{width:auto;margin:0 8px 0 0}
-label{font-size:14px}
-p{margin:8px 0}
-.linha{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid #ddd;gap:10px}
+:root{--fundo:#141414;--cartao:#1F1F1F;--linha:#2A2A2A;--trilho:#2E2E2E;--texto:#F2F2EE;--sub:#A3A39E;--apagado:#8A8A86;--menta:#5DCAA5;--menta-claro:#9FE1CB;--menta-escuro:#04342C;--salmao:#F0997B;--azul:#85B7EB;--amarelo:#EFC56B}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:var(--fundo);color-scheme:dark}
+body{margin:0;font-family:'Manrope',-apple-system,system-ui,sans-serif;background:var(--fundo);color:var(--texto);font-size:16px}
+header{position:sticky;top:0;z-index:5;background:var(--fundo);padding:calc(env(safe-area-inset-top) + 14px) 20px 10px;display:flex;align-items:center;justify-content:space-between;max-width:640px;margin:0 auto}
+.marca{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;letter-spacing:-.3px;min-height:48px}
+.pilula{min-height:44px;padding:0 14px;border-radius:22px;background:var(--cartao);border:0;color:#E4E4DF;font-size:15px;font-weight:600;display:flex;align-items:center;gap:6px}
+h2{font-size:16px;font-weight:700;margin:22px 0 8px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+main{padding:4px 20px calc(110px + env(safe-area-inset-bottom));max-width:640px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:6;height:calc(84px + env(safe-area-inset-bottom));padding:0 8px env(safe-area-inset-bottom);border-top:1px solid #262626;background:#181818;display:flex;justify-content:space-around;align-items:center}
+nav button{background:none;border:0;border-radius:0;display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--apagado);font-size:13px;font-weight:600;min-width:56px;min-height:48px;padding:0}
+nav button.on{color:var(--menta);font-weight:700}
+nav button.mais{width:60px;height:60px;min-width:60px;border-radius:30px;background:var(--menta);color:var(--menta-escuro);justify-content:center}
+nav button.mais.on{background:var(--menta-claro);color:var(--menta-escuro)}
+button{font:inherit;color:var(--texto);background:var(--cartao);border:1px solid var(--trilho);border-radius:14px;padding:0 16px;min-height:44px;font-weight:600;cursor:pointer}
+button.preto{background:var(--menta);border-color:var(--menta);color:var(--menta-escuro);font-weight:700}
+button.link{border:0;padding:0;min-height:0;background:none;color:var(--menta)}
+button:disabled{opacity:.5}
+button.bloco{background:none;border:0;border-radius:0;padding:0;min-height:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;width:100%;font-weight:400}
+input,select{font:inherit;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--trilho);border-radius:14px;background:var(--cartao);color:var(--texto);margin:6px 0 14px;-webkit-appearance:none;appearance:none}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23A3A39E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6l6 -6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:42px}
+input::placeholder{color:#6E6E6A}
+input:focus,select:focus{outline:2px solid var(--menta);outline-offset:-1px}
+input[type=checkbox]{width:22px;height:22px;min-height:0;margin:0 12px 0 0;padding:0;flex:none;accent-color:var(--menta);-webkit-appearance:auto;appearance:auto}
+input[type=date],input[type=month]{color-scheme:dark}
+label{font-size:14px;color:var(--sub);font-weight:600}
+label.linha{color:var(--texto);font-size:16px;font-weight:400;cursor:pointer;justify-content:flex-start}
+p{margin:8px 0;line-height:1.45}
+b{font-weight:700}
+.linha{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha);gap:12px;min-height:48px}
+.linha:last-child{border-bottom:0}
 .linha.clica{cursor:pointer}
-.sem{border:0;padding:0}
-.mut{color:#666;font-size:14px}
-.barra{height:8px;border:1px solid #000;border-radius:4px;overflow:hidden;margin:6px 0}
-.barra i{display:block;height:100%;background:#000}
-.cartao{border:1px solid #000;border-radius:8px;padding:12px;margin:10px 0}
-.dupla{display:flex;gap:8px;margin-top:6px}.dupla>*{flex:1}
-.seg{display:flex;border:1px solid #000;border-radius:6px;overflow:hidden;margin-bottom:12px}
-.seg button{flex:1;border:0;border-radius:0}
-.seg button.on{background:#000;color:#fff}
+.sem{border:0;padding:0;min-height:0}
+.mut{color:var(--sub);font-size:14px;font-weight:400}
+.barra{display:block;height:8px;background:var(--trilho);border-radius:4px;overflow:hidden;margin:8px 0}
+.barra i{display:block;height:100%;background:var(--menta);border-radius:4px}
+.cartao{background:var(--cartao);border-radius:20px;padding:14px 16px;margin:10px 0}
+.lista{background:var(--cartao);border-radius:20px;padding:0 16px;margin:8px 0}
+.dupla{display:flex;gap:8px;margin-top:8px}.dupla>*{flex:1}
+.seg{display:flex;background:var(--cartao);border-radius:22px;padding:4px;margin-bottom:14px}
+.seg button{flex:1;border:0;border-radius:18px;background:none;min-height:40px;color:var(--sub)}
+.seg button.on{background:var(--menta);color:var(--menta-escuro)}
 .num{font-variant-numeric:tabular-nums;white-space:nowrap}
-.grande{font-size:26px;font-weight:700}
-.mesnav{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
-.modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.4);display:flex;align-items:flex-end;justify-content:center}
-.modal>div{background:#fff;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:16px 14px calc(16px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0}
+.grande{font-size:38px;font-weight:800;letter-spacing:-1px;line-height:1.15}
+.verde{color:var(--menta)}.salmao{color:var(--salmao)}
+.meses{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.modal{position:fixed;inset:0;z-index:10;background:rgba(0,0,0,.6);display:flex;align-items:flex-end;justify-content:center}
+.modal>div{background:#181818;width:100%;max-width:640px;max-height:90vh;overflow:auto;padding:20px 20px calc(20px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+.modal h2:first-child{margin-top:0}
 </style>
 </head>
 <body>
-<header><h1 id="titulo">Finanças</h1><button class="link" onclick="ir(aba==='ajustes'?'mes':'ajustes')" id="btAjustes">Ajustes</button></header>
+<header>
+  <div class="marca"><svg width="38" height="38" viewBox="0 0 64 64" aria-hidden="true"><circle cx="29" cy="9" r="7" fill="#EFC56B"/><rect x="26.5" y="7.5" width="5" height="3" rx="1.5" fill="#854F0B"/><ellipse cx="30" cy="41" rx="22" ry="16" fill="#5DCAA5"/><path d="M17 31 L21 19 L29 27 Z" fill="#5DCAA5"/><rect x="23" y="26" width="13" height="3.5" rx="1.75" fill="#04342C"/><ellipse cx="52" cy="42" rx="6" ry="7" fill="#9FE1CB"/><circle cx="51" cy="40" r="1.2" fill="#04342C"/><circle cx="51" cy="44" r="1.2" fill="#04342C"/><circle cx="41" cy="35" r="2.2" fill="#04342C"/><rect x="16" y="52" width="6" height="8" rx="3" fill="#5DCAA5"/><rect x="34" y="52" width="6" height="8" rx="3" fill="#5DCAA5"/></svg><span id="titulo">Porquinho</span></div>
+  <button class="pilula" id="pilula" onclick="escolherMes()"><span id="pilulaTxt"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6l6 -6"/></svg></button>
+</header>
 <main></main>
 <nav>
-  <button data-aba="mes" onclick="ir('mes')">Mês</button>
-  <button data-aba="lancar" onclick="ir('lancar')">Lançar</button>
-  <button data-aba="analise" onclick="ir('analise')">Análise</button>
-  <button data-aba="metas" onclick="ir('metas')">Metas</button>
+  <button data-aba="mes" onclick="ir('mes')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12"/><path d="M16 3v4"/><path d="M8 3v4"/><path d="M4 11h16"/></svg>Mês</button>
+  <button data-aba="analise" onclick="ir('analise')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3.2a9 9 0 1 0 10.8 10.8a1 1 0 0 0 -1 -1h-6.8a2 2 0 0 1 -2 -2v-7a.9 .9 0 0 0 -1 -.8"/><path d="M15 3.5a9 9 0 0 1 5.5 5.5h-4.5a1 1 0 0 1 -1 -1v-4.5"/></svg>Análise</button>
+  <button data-aba="lancar" class="mais" aria-label="Lançar" onclick="ir('lancar')"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></svg></button>
+  <button data-aba="metas" onclick="ir('metas')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0"/><path d="M7 12a5 5 0 1 0 10 0a5 5 0 1 0 -10 0"/><path d="M3 12a9 9 0 1 0 18 0a9 9 0 1 0 -18 0"/></svg>Metas</button>
+  <button data-aba="ajustes" onclick="ir('ajustes')"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.3 4.3c.4 -1.8 3 -1.8 3.4 0a1.7 1.7 0 0 0 2.6 1.1c1.5 -.9 3.3 .8 2.4 2.4a1.7 1.7 0 0 0 1 2.5c1.8 .4 1.8 3 0 3.4a1.7 1.7 0 0 0 -1 2.6c.9 1.5 -.8 3.3 -2.4 2.4a1.7 1.7 0 0 0 -2.6 1c-.4 1.8 -3 1.8 -3.4 0a1.7 1.7 0 0 0 -2.6 -1c-1.5 .9 -3.3 -.8 -2.4 -2.4a1.7 1.7 0 0 0 -1 -2.6c-1.8 -.4 -1.8 -3 0 -3.4a1.7 1.7 0 0 0 1 -2.6c-.9 -1.5 .8 -3.3 2.4 -2.4c1 .6 2.3 .1 2.6 -1"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>Ajustes</button>
 </nav>
 <script>
 // ---------- dados ----------
@@ -106,7 +131,7 @@ const gastoCat = (m, id) => soma(doMes(m).filter(l => l.tipo === 'g' && l.ref ==
 const rendaMes = m => soma(doMes(m).filter(l => l.tipo === 'r'));
 const gastoMes = m => soma(doMes(m).filter(l => l.tipo === 'g'));
 const pct = (a, b) => b > 0 ? Math.round(a / b * 100) : 0;
-const barra = p => `<div class="barra"><i style="width:${Math.min(100, Math.max(0, p))}%"></i></div>`;
+const barra = (p, cor) => `<div class="barra"><i style="width:${Math.min(100, Math.max(0, p))}%${cor ? ";background:" + cor : ""}"></i></div>`;
 const nomeMes = m => { const [a, b] = m.split('-'); return MESES[b - 1] + ' de ' + a; };
 const mesCurto = m => { const [a, b] = m.split('-'); return MESES[b - 1].slice(0, 3).toLowerCase() + '/' + a.slice(2); };
 const dm = d => d.slice(8) + '/' + d.slice(5, 7);
@@ -116,15 +141,26 @@ const dataPadrao = m => m === hoje().slice(0, 7) ? hoje() : m + '-01';
 const limiteDe = id => S.metas.find(m => m.tipo === 'limite' && m.cat === id);
 
 // ---------- navegação ----------
+const CORES_GRUPO = ['#85B7EB', '#F0997B', '#EFC56B', '#5DCAA5', '#C3A6F0', '#9FE1CB', '#E8A5C4'];
 function render() {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.aba === aba));
-  $('#btAjustes').textContent = aba === 'ajustes' ? 'Fechar' : 'Ajustes';
-  $('#titulo').textContent = aba === 'ajustes' ? 'Ajustes' : 'Finanças';
+  const [a, m] = M.split('-');
+  $('#pilulaTxt').textContent = MESES[m - 1].slice(0, 3) + ' ' + a;
+  $('#pilula').style.visibility = ['mes', 'analise', 'metas'].includes(aba) ? 'visible' : 'hidden';
   $('main').innerHTML = { mes: telaMes, lancar: telaLancar, analise: telaAnalise, metas: telaMetas, ajustes: telaAjustes }[aba]();
   if (aba === 'lancar') lerForm = ligarForm($('#f'), rascunho);
 }
 function ir(a) { aba = a; render(); scrollTo(0, 0); }
-const navMes = () => `<div class="mesnav"><button onclick="M=moverMes(M,-1);render()">‹</button><b>${nomeMes(M)}</b><button onclick="M=moverMes(M,1);render()">›</button></div>`;
+const navMes = () => '';
+function escolherMes() {
+  const atual = hoje().slice(0, 7), anos = {};
+  for (let i = -21; i <= 2; i++) { const m = moverMes(atual, i), a = m.slice(0, 4); (anos[a] = anos[a] || []).push(m); }
+  let h = "<h2>Escolha o mês</h2>";
+  Object.keys(anos).sort().reverse().forEach(a => {
+    h += `<p class="mut" style="margin:14px 0 6px">${a}</p><div class="meses">` + anos[a].map(m => `<button class="${m === M ? "preto" : ""}" onclick="M='${m}';fecharModal();render()">${MESES[m.slice(5) - 1].slice(0, 3)}</button>`).join("") + "</div>";
+  });
+  abrirModal(h + `<div class="dupla" style="margin-top:16px"><button onclick="fecharModal()">Fechar</button></div>`);
+}
 
 function abrirModal(h) { fecharModal(); const d = document.createElement('div'); d.className = 'modal'; d.id = 'modal'; d.innerHTML = `<div>${h}</div>`; d.onclick = e => { if (e.target === d) fecharModal(); }; document.body.appendChild(d); }
 function fecharModal() { const m = $('#modal'); if (m) m.remove(); }
@@ -140,48 +176,87 @@ function lancarFixo(tipo, ref) {
   const p = pendentes(M).find(x => x.tipo === tipo && x.ref === ref); if (!p) return;
   S.lanc.push({ id: uid(), tipo, ref, valor: p.valor, data: dataPadrao(M), desc: 'Fixo do mês', criado: hoje() });
 }
+// marcar uma conta (ou renda) fixa como paga/recebida lança o valor; desmarcar desfaz
+function marcarFixo(tipo, ref, ligado) {
+  if (ligado) { lancarFixo(tipo, ref); salvar(); render(); return; }
+  const auto = doMes(M).filter(l => l.tipo === tipo && l.ref === ref && l.desc === 'Fixo do mês');
+  const nome = tipo === 'r' ? fonte(ref).nome : cat(ref).nome;
+  if (auto.length && confirm(`Desfazer o lançamento de ${nome} neste mês?`)) { S.lanc = S.lanc.filter(l => !auto.includes(l)); salvar(); }
+  render();
+  if (!auto.length) verLista(tipo, ref);
+}
 function linhaValor(nome, v, extra, onclick) {
-  return `<div class="linha clica" onclick="${onclick}"><span>${esc(nome)}${extra || ''}</span><span class="num ${v ? '' : 'mut'}">${R(v)} ›</span></div>`;
+  return `<div class="linha clica" onclick="${onclick}"><span>${esc(nome)}${extra || ''}</span><span class="num" style="${v ? 'font-weight:700' : 'color:var(--apagado)'}">${R(v)} <span style="color:#7A7A76">›</span></span></div>`;
+}
+function itemFixo(tipo, id, nome, valorFeito, valorFixo) {
+  const ok = valorFeito > 0;
+  return `<label class="linha"><input type="checkbox" ${ok ? 'checked' : ''} onchange="marcarFixo('${tipo}','${id}',this.checked)">
+    <span style="flex:1;${ok ? 'color:var(--apagado);text-decoration:line-through' : 'font-weight:600'}">${esc(nome)}</span>
+    <span class="num" style="${ok ? 'color:var(--apagado)' : 'font-weight:700'}">${R(ok ? valorFeito : valorFixo)}</span></label>`;
 }
 function telaMes() {
   const r = rendaMes(M), g = gastoMes(M);
-  let h = navMes();
-  if (!S.lanc.length) h += `<div class="cartao"><b>Primeiro passo</b><p>Em <u onclick="ir('ajustes')">Ajustes</u>, cadastre sua renda fixa e o valor das contas fixas (aluguel, luz...). Elas vão aparecer todo mês para lançar com um toque. No dia a dia, use a aba Lançar.</p></div>`;
-  h += `<div class="cartao">
-    <div class="linha"><span>Renda</span><span class="num">${R(r)}</span></div>
-    <div class="linha"><span>Gastos</span><span class="num">${R(g)}</span></div>
-    <div class="linha sem" style="padding-top:9px"><b>Saldo</b><span class="num grande">${R(r - g)}</span></div></div>`;
-  const pend = pendentes(M);
-  if (pend.length) {
-    h += `<h2>Fixos que faltam lançar</h2>` + pend.map(p => `<div class="linha"><span>${esc(p.nome)}<br><span class="mut">${p.tipo === 'r' ? 'renda fixa' : 'conta fixa'}</span></span><span class="num">${R(p.valor)} <button onclick="lancarFixo('${p.tipo}','${p.ref}');salvar();render()">Lançar</button></span></div>`).join('')
-      + `<p><button onclick="pendentes(M).forEach(p=>lancarFixo(p.tipo,p.ref));salvar();render()">Lançar todos</button></p>`;
+  let h = '';
+  if (!S.lanc.length) h += `<div class="cartao"><b>Primeiro passo</b><p class="mut">Em <button class="link" onclick="ir('ajustes')">Ajustes</button>, cadastre sua renda fixa e o valor das contas fixas (aluguel, luz...). Elas aparecem aqui todo mês para marcar com um toque. No dia a dia, use o botão + aqui embaixo.</p></div>`;
+  h += `<div class="cartao" style="display:flex;flex-direction:column;gap:12px">
+    <div style="display:flex;flex-direction:column;gap:2px"><span class="mut" style="font-size:15px">Saldo do mês</span><span class="grande num">${R(r - g)}</span></div>
+    <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;border-top:1px solid var(--trilho);padding-top:12px">
+      <button class="bloco" onclick="verRenda()"><span class="verde" style="font-size:14px;font-weight:600">Renda</span><span class="num" style="font-size:19px;font-weight:700">${R(r)}</span></button>
+      <button class="bloco" onclick="verTodos()"><span class="salmao" style="font-size:14px;font-weight:600">Gastos</span><span class="num" style="font-size:19px;font-weight:700">${R(g)}</span></button>
+    </div></div>`;
+
+  const rendasFixas = S.fontes.filter(f => f.fixa && f.valor > 0);
+  const rendaDe = id => soma(doMes(M).filter(l => l.tipo === 'r' && l.ref === id));
+  if (rendasFixas.length && rendasFixas.some(f => !rendaDe(f.id))) {
+    const ok = rendasFixas.filter(f => rendaDe(f.id)).length;
+    h += `<h2>Renda fixa <span class="mut">${ok} de ${rendasFixas.length} ${rendasFixas.length > 1 ? 'recebidas' : 'recebida'}</span></h2><div class="lista">`
+      + rendasFixas.map(f => itemFixo('r', f.id, f.nome, rendaDe(f.id), f.valor)).join('') + '</div>';
   }
-  h += `<h2>Renda <span class="mut num">${R(r)}</span></h2>`;
-  h += S.fontes.map(f => linhaValor(f.nome, soma(doMes(M).filter(l => l.tipo === 'r' && l.ref === f.id)), '', `verLista('r','${f.id}')`)).join('') || '<p class="mut">Nenhuma fonte de renda. Crie em Ajustes.</p>';
-  S.grupos.forEach(gr => {
-    const cs = S.cats.filter(c => c.grupo === gr.id);
-    const tot = cs.reduce((s, c) => s + gastoCat(M, c.id), 0);
-    h += `<h2>${esc(gr.nome)} <span class="mut num">${R(tot)}</span></h2>`;
-    h += cs.map(c => {
-      const v = gastoCat(M, c.id), lim = limiteDe(c.id);
-      const extra = lim ? `<br><span class="mut">limite ${R(lim.valor)}${v > lim.valor ? ' · <b>passou ' + R(v - lim.valor) + '</b>' : ''}</span>` : '';
-      return linhaValor(c.nome, v, extra, `verLista('g','${c.id}')`);
-    }).join('') || '<p class="mut">Sem categorias neste grupo.</p>';
-  });
-  h += `<p style="margin-top:20px"><button onclick="verTodos()">Ver todos os lançamentos do mês</button></p>`;
+  const fixos = S.cats.filter(c => c.fixo > 0);
+  if (fixos.length) {
+    const pagas = fixos.filter(c => gastoCat(M, c.id) > 0).length;
+    h += `<h2>Contas do mês <span class="mut">${pagas} de ${fixos.length} ${fixos.length > 1 ? 'pagas' : 'paga'}</span></h2><div class="lista">`
+      + fixos.map(c => itemFixo('g', c.id, c.nome, gastoCat(M, c.id), c.fixo)).join('') + '</div>';
+  }
+
+  h += `<h2>Para onde foi o dinheiro</h2><div class="cartao" style="display:flex;flex-direction:column;gap:14px">`;
+  h += S.grupos.map((gr, i) => {
+    const cs = S.cats.filter(c => c.grupo === gr.id), tot = cs.reduce((s, c) => s + gastoCat(M, c.id), 0);
+    const passou = cs.some(c => { const l = limiteDe(c.id); return l && gastoCat(M, c.id) > l.valor; });
+    return `<button class="bloco" onclick="verGrupo('${gr.id}')" style="gap:6px">
+      <span style="display:flex;justify-content:space-between;width:100%;font-size:16px"><span style="font-weight:600">${esc(gr.nome)}${passou ? ' <span class="salmao" style="font-size:13px">· passou do limite</span>' : ''}</span><span class="num" style="font-weight:700">${R(tot)} <span style="color:#7A7A76">›</span></span></span>
+      <span class="barra" style="width:100%;margin:0"><i style="width:${pct(tot, g)}%;background:${CORES_GRUPO[i % CORES_GRUPO.length]}"></i></span></button>`;
+  }).join('') || '<p class="mut">Nenhum grupo. Crie em Ajustes.</p>';
+  h += `</div><button style="width:100%;margin-top:12px" onclick="verTodos()">Ver todos os lançamentos do mês</button>`;
   return h;
 }
+function verGrupo(id) {
+  const gr = S.grupos.find(g => g.id === id), cs = S.cats.filter(c => c.grupo === id);
+  const tot = cs.reduce((s, c) => s + gastoCat(M, c.id), 0);
+  abrirModal(`<h2>${esc(gr.nome)}</h2><p class="mut">${nomeMes(M)} · total ${R(tot)}</p><div class="lista">` + (cs.map(c => {
+    const v = gastoCat(M, c.id), lim = limiteDe(c.id);
+    const extra = lim ? `<br><span class="mut">limite ${R(lim.valor)}${v > lim.valor ? ' · <span class="salmao">passou ' + R(v - lim.valor) + '</span>' : ''}</span>` : '';
+    return linhaValor(c.nome, v, extra, `verLista('g','${c.id}')`);
+  }).join('') || '<p class="mut">Sem categorias neste grupo.</p>') + `</div><div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+}
+function verRenda() {
+  const tot = rendaMes(M);
+  abrirModal(`<h2>Renda</h2><p class="mut">${nomeMes(M)} · total ${R(tot)}</p><div class="lista">`
+    + (S.fontes.map(f => linhaValor(f.nome, soma(doMes(M).filter(l => l.tipo === 'r' && l.ref === f.id)), '', `verLista('r','${f.id}')`)).join('') || '<p class="mut">Nenhuma fonte de renda. Crie em Ajustes.</p>')
+    + `</div><div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+}
 function listaLanc(arr) {
-  return arr.slice().sort((a, b) => b.data.localeCompare(a.data)).map(l => `<div class="linha clica" onclick="editar('${l.id}')"><span>${dm(l.data)} · ${esc(l.desc || nomeRef(l))}<br><span class="mut">${esc(nomeRef(l))}</span></span><span class="num">${l.tipo === 'r' ? '+ ' : ''}${R(l.valor)}</span></div>`).join('');
+  if (!arr.length) return '';
+  return '<div class="lista">' + arr.slice().sort((a, b) => b.data.localeCompare(a.data)).map(l => `<div class="linha clica" onclick="editar('${l.id}')"><span>${esc(l.desc || nomeRef(l))}<br><span class="mut">${dm(l.data)} · ${esc(nomeRef(l))}</span></span><span class="num ${l.tipo === 'r' ? 'verde' : ''}" style="font-weight:700">${l.tipo === 'r' ? '+ ' : ''}${R(l.valor)}</span></div>`).join('') + '</div>';
 }
 function verLista(tipo, ref) {
   const nome = tipo === 'r' ? fonte(ref).nome : cat(ref).nome;
   const arr = doMes(M).filter(l => l.tipo === tipo && l.ref === ref);
-  abrirModal(`<h2 style="margin-top:0">${esc(nome)}</h2><p class="mut">${nomeMes(M)} · total ${R(soma(arr))}</p>${listaLanc(arr) || '<p class="mut">Nada lançado neste mês.</p>'}
+  abrirModal(`<h2>${esc(nome)}</h2><p class="mut">${nomeMes(M)} · total ${R(soma(arr))}</p>${listaLanc(arr) || '<p class="mut">Nada lançado neste mês.</p>'}
     <div class="dupla"><button onclick="fecharModal()">Fechar</button><button class="preto" onclick="editar({tipo:'${tipo}',ref:'${ref}',data:dataPadrao(M)})">Adicionar</button></div>`);
 }
 function verTodos() {
-  abrirModal(`<h2 style="margin-top:0">Lançamentos de ${nomeMes(M)}</h2>${listaLanc(doMes(M)) || '<p class="mut">Nada lançado neste mês.</p>'}<div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+  abrirModal(`<h2>Lançamentos de ${nomeMes(M)}</h2>${listaLanc(doMes(M)) || '<p class="mut">Nada lançado neste mês.</p>'}<div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
 }
 
 // ---------- formulário de lançamento ----------
@@ -223,7 +298,7 @@ function ligarForm(el, l) {
 }
 function editar(x) {
   const l = typeof x === 'string' ? S.lanc.find(z => z.id === x) : x, novo = !l.id;
-  abrirModal(`<h2 style="margin-top:0">${novo ? 'Novo lançamento' : 'Editar lançamento'}</h2><div id="fm">${formHTML(l)}</div>
+  abrirModal(`<h2>${novo ? 'Novo lançamento' : 'Editar lançamento'}</h2><div id="fm">${formHTML(l)}</div>
     <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
   const ler = ligarForm($('#fm'), l);
   $('#slv').onclick = () => {
@@ -268,11 +343,11 @@ function telaAnalise() {
   h += `<h2>Regra 50-30-20</h2>`;
   if (!r) h += `<p class="mut">Lance a renda deste mês para ver a divisão.</p>`;
   else {
-    const item = (nome, v, ideal, txt) => `<div class="cartao"><div class="linha sem"><b>${nome}</b><span class="num">${R(v)} · ${pct(v, r)}%</span></div>${barra(pct(v, r))}<span class="mut">Ideal: ${ideal}% da renda (${R(r * ideal / 100)})</span>${txt ? `<p>${txt}</p>` : ''}</div>`;
-    h += item('Necessário', n, 50, n > r * .5 ? `Passou do ideal em ${R(n - r * .5)}.` : 'Dentro do ideal.');
-    h += item('Pessoal', p, 30, p > r * .3 ? `Cortando ${R(p - r * .3)} dos gastos pessoais você chega aos 30%.` : 'Dentro do ideal.');
+    const item = (nome, v, ideal, txt, cor) => `<div class="cartao"><div class="linha sem"><b>${nome}</b><span class="num" style="font-weight:700">${R(v)} · ${pct(v, r)}%</span></div>${barra(pct(v, r), cor)}<span class="mut">Ideal: ${ideal}% da renda (${R(r * ideal / 100)})</span>${txt ? `<p>${txt}</p>` : ''}</div>`;
+    h += item('Necessário', n, 50, n > r * .5 ? `Passou do ideal em ${R(n - r * .5)}.` : 'Dentro do ideal.', 'var(--azul)');
+    h += item('Pessoal', p, 30, p > r * .3 ? `Cortando ${R(p - r * .3)} dos gastos pessoais você chega aos 30%.` : 'Dentro do ideal.', 'var(--salmao)');
     h += item('Guardado ou sobrando', Math.max(0, gu), 20,
-      gu < 0 ? `<b>Você gastou ${R(-gu)} a mais do que recebeu.</b>` : gu < r * .2 ? `Faltam ${R(r * .2 - gu)} para guardar 20%.` : 'Você está guardando o ideal ou mais.');
+      gu < 0 ? `<b>Você gastou ${R(-gu)} a mais do que recebeu.</b>` : gu < r * .2 ? `Faltam ${R(r * .2 - gu)} para guardar 20%.` : 'Você está guardando o ideal ou mais.', 'var(--menta)');
     h += `<p class="mut">Necessário = contas e o básico. Pessoal = lazer, jogos, compras. Guardado = o que foi para reserva ou sobrou. O tipo de cada categoria pode ser mudado em Ajustes.</p>`;
   }
 
@@ -285,19 +360,19 @@ function telaAnalise() {
     const subiu = ls.filter(x => x.d >= 20 && x.a > x.med * 1.2).sort((a, b) => b.d - a.d);
     const pend = pendentes(M).map(p => p.ref);
     const caiu = ls.filter(x => x.d <= -20 && x.a < x.med * .8 && !pend.includes(x.c.id)).sort((a, b) => a.d - b.d);
-    const linha = x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">média ${R(x.med)}${x.med ? ` · ${x.d > 0 ? '+' : ''}${Math.round((x.a / x.med - 1) * 100)}%` : ' · novo'}</span></span><span class="num">${R(x.a)}</span></div>`;
+    const linha = x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">média ${R(x.med)}${x.med ? ` · ${x.d > 0 ? '+' : ''}${Math.round((x.a / x.med - 1) * 100)}%` : ' · novo'}</span></span><span class="num" style="font-weight:700">${R(x.a)}</span></div>`;
     h += `<p class="mut">Média de: ${ant.map(mesCurto).join(', ')}.</p>`;
     if (subiu.length) {
-      h += `<p><b>Gastou mais em</b></p>` + subiu.map(x => linha(x) + `<p class="mut">Voltando à média, sobram ${R(x.d)}.</p>`).join('');
+      h += `<p><b>Gastou mais em</b></p><div class="lista">` + subiu.map(x => linha(x).replace('</span></span><span', ` · <span class="salmao">voltando à média, sobram ${R(x.d)}</span></span></span><span`)).join('') + '</div>';
       h += `<p><b>Total acima da média: ${R(subiu.reduce((s, x) => s + x.d, 0))}</b></p>`;
     } else h += `<p>Nenhuma categoria subiu muito. Bom sinal.</p>`;
-    if (caiu.length) h += `<p style="margin-top:16px"><b>Gastou menos em</b></p>` + caiu.map(linha).join('');
+    if (caiu.length) h += `<p style="margin-top:16px"><b>Gastou menos em</b></p><div class="lista">` + caiu.map(linha).join('') + '</div>';
   }
 
   const top = S.cats.filter(c => c.regra === 'p').map(c => ({ c, a: gastoCat(M, c.id) })).filter(x => x.a > 0).sort((a, b) => b.a - a.a).slice(0, 5);
   if (top.length) {
     h += `<h2>Onde é mais fácil cortar</h2><p class="mut">Seus maiores gastos pessoais e quanto sobra cortando 20% de cada um:</p>`
-      + top.map(x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">${R(x.a)} no mês</span></span><span class="num">− ${R(x.a * .2)}</span></div>`).join('')
+      + '<div class="lista">' + top.map(x => `<div class="linha"><span>${esc(x.c.nome)}<br><span class="mut">${R(x.a)} no mês</span></span><span class="num verde" style="font-weight:700">− ${R(x.a * .2)}</span></div>`).join('') + '</div>'
       + `<p><b>Economia possível: ${R(top.reduce((s, x) => s + x.a * .2, 0))} por mês</b></p>`;
   }
   return h;
@@ -310,10 +385,10 @@ function telaMetas() {
   h += lim.map(m => {
     const c = cat(m.cat), v = c ? gastoCat(M, c.id) : 0;
     return `<div class="cartao"><div class="linha sem"><b>${esc(c ? c.nome : '(categoria apagada)')}</b><button class="link" onclick="editarMeta('${m.id}')">Editar</button></div>
-      ${barra(pct(v, m.valor))}<span class="num">${R(v)} de ${R(m.valor)} (${pct(v, m.valor)}%)</span>
-      ${v > m.valor ? `<p><b>Passou ${R(v - m.valor)} do limite.</b></p>` : `<p class="mut">Ainda pode gastar ${R(m.valor - v)}.</p>`}</div>`;
+      ${barra(pct(v, m.valor), v > m.valor ? 'var(--salmao)' : '')}<span class="num">${R(v)} de ${R(m.valor)} (${pct(v, m.valor)}%)</span>
+      ${v > m.valor ? `<p class="salmao"><b>Passou ${R(v - m.valor)} do limite.</b></p>` : `<p class="mut">Ainda pode gastar ${R(m.valor - v)}.</p>`}</div>`;
   }).join('') || '<p class="mut">Nenhum limite ainda. Ex.: Jogos no máximo R$ 200 por mês.</p>';
-  h += `<button onclick="editarMeta({tipo:'limite'})">+ Novo limite</button>`;
+  h += `<button style="width:100%" onclick="editarMeta({tipo:'limite'})">+ Novo limite</button>`;
 
   h += `<h2>Juntar dinheiro</h2>`;
   h += jun.map(m => {
@@ -324,9 +399,9 @@ function telaMetas() {
       : `Faltam ${R(falta)}.`;
     return `<div class="cartao"><div class="linha sem"><b>${esc(m.nome)}</b><button class="link" onclick="editarMeta('${m.id}')">Editar</button></div>
       ${barra(pct(v, m.valor))}<span class="num">${R(v)} de ${R(m.valor)} (${pct(v, m.valor)}%)</span><p>${dica}</p>
-      <button onclick="guardarNaMeta('${m.id}')">Guardei dinheiro</button></div>`;
+      <button class="preto" style="width:100%" onclick="guardarNaMeta('${m.id}')">Guardei dinheiro</button></div>`;
   }).join('') || '<p class="mut">Nenhuma meta ainda. Ex.: juntar R$ 5.000 para uma viagem até julho.</p>';
-  h += `<button onclick="editarMeta({tipo:'juntar'})">+ Nova meta</button>`;
+  h += `<button style="width:100%" onclick="editarMeta({tipo:'juntar'})">+ Nova meta</button>`;
   return h;
 }
 function guardarNaMeta(id) {
@@ -342,7 +417,7 @@ function editarMeta(x) {
     : `<label>Nome da meta</label><input name="nome" value="${esc(m.nome || '')}" placeholder="Ex.: Viagem de férias">
        <label>Quanto quer juntar (R$)</label><input name="valor" inputmode="decimal" value="${fmtIn(m.valor)}">
        <label>Até quando (opcional)</label><input name="prazo" type="month" value="${m.prazo || ''}">`;
-  abrirModal(`<h2 style="margin-top:0">${m.tipo === 'limite' ? 'Limite de gasto' : 'Meta para juntar'}</h2>${campos}
+  abrirModal(`<h2>${m.tipo === 'limite' ? 'Limite de gasto' : 'Meta para juntar'}</h2>${campos}
     <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${novo ? '' : '<button id="apg">Apagar</button>'}<button class="preto" id="slv">Salvar</button></div>`);
   $('#slv').onclick = () => {
     const v = lerValor($('#modal [name=valor]').value); if (!(v > 0)) { alert('Digite um valor.'); return; }
@@ -365,14 +440,14 @@ function editarMeta(x) {
 
 // ---------- tela: Ajustes ----------
 function telaAjustes() {
-  let h = `<h2>Renda</h2><p class="mut">Renda fixa com valor aparece todo mês em "Fixos que faltam lançar".</p>`;
-  h += S.fontes.map(f => `<div class="linha clica" onclick="editarFonte('${f.id}')"><span>${esc(f.nome)}<br><span class="mut">${f.fixa ? 'fixa' + (f.valor ? ' · ' + R(f.valor) : '') : 'variável'}</span></span><span>›</span></div>`).join('');
+  let h = `<h2>Renda</h2><p class="mut">Renda fixa com valor aparece todo mês na tela do Mês para marcar como recebida.</p><div class="lista">`;
+  h += S.fontes.map(f => `<div class="linha clica" onclick="editarFonte('${f.id}')"><span>${esc(f.nome)}<br><span class="mut">${f.fixa ? 'fixa' + (f.valor ? ' · ' + R(f.valor) : '') : 'variável'}</span></span><span style="color:#7A7A76">›</span></div>`).join('') + '</div>';
   h += `<p><button onclick="editarFonte({})">+ Fonte de renda</button></p>`;
 
-  h += `<h2>Grupos e categorias</h2><p class="mut">O tipo (Necessário, Pessoal ou Guardar) é usado na regra 50-30-20. Categoria com valor fixo aparece todo mês para lançar com um toque.</p>`;
+  h += `<h2>Grupos e categorias</h2><p class="mut">O tipo (Necessário, Pessoal ou Guardar) é usado na regra 50-30-20. Categoria com valor fixo aparece em "Contas do mês" para marcar como paga.</p>`;
   S.grupos.forEach(g => {
-    h += `<div class="linha" style="border-bottom:1px solid #000;margin-top:12px"><b>${esc(g.nome)}</b><button class="link" onclick="editarGrupo('${g.id}')">Renomear</button></div>`;
-    h += S.cats.filter(c => c.grupo === g.id).map(c => `<div class="linha clica" onclick="editarCat('${c.id}')"><span>${esc(c.nome)}<br><span class="mut">${TIPOS[c.regra]}${c.fixo ? ' · fixo ' + R(c.fixo) : ''}</span></span><span>›</span></div>`).join('');
+    h += `<div class="linha sem" style="margin-top:16px"><b>${esc(g.nome)}</b><button class="link" onclick="editarGrupo('${g.id}')">Renomear</button></div><div class="lista">`;
+    h += S.cats.filter(c => c.grupo === g.id).map(c => `<div class="linha clica" onclick="editarCat('${c.id}')"><span>${esc(c.nome)}<br><span class="mut">${TIPOS[c.regra]}${c.fixo ? ' · fixo ' + R(c.fixo) : ''}</span></span><span style="color:#7A7A76">›</span></div>`).join('') + '</div>';
     h += `<p><button onclick="editarCat({grupo:'${g.id}',regra:'p'})">+ Categoria</button></p>`;
   });
   h += `<p><button onclick="editarGrupo({})">+ Novo grupo</button></p>`;
@@ -395,7 +470,7 @@ function telaAjustes() {
 }
 function editarFonte(x) {
   const f = typeof x === 'string' ? fonte(x) : x, novo = !f.id;
-  abrirModal(`<h2 style="margin-top:0">${novo ? 'Nova fonte de renda' : 'Fonte de renda'}</h2>
+  abrirModal(`<h2>${novo ? 'Nova fonte de renda' : 'Fonte de renda'}</h2>
     <label>Nome</label><input name="nome" value="${esc(f.nome || '')}" placeholder="Ex.: Salário, Freela">
     <label style="display:flex;align-items:center;margin-bottom:12px"><input type="checkbox" name="fixa" ${f.fixa ? 'checked' : ''}>Recebo todo mês (renda fixa)</label>
     <label>Valor mensal (se for fixa)</label><input name="valor" inputmode="decimal" value="${fmtIn(f.valor)}">
@@ -410,7 +485,7 @@ function editarFonte(x) {
 }
 function editarCat(x) {
   const c = typeof x === 'string' ? cat(x) : x, novo = !c.id;
-  abrirModal(`<h2 style="margin-top:0">${novo ? 'Nova categoria' : 'Categoria'}</h2>
+  abrirModal(`<h2>${novo ? 'Nova categoria' : 'Categoria'}</h2>
     <label>Nome</label><input name="nome" value="${esc(c.nome || '')}" placeholder="Ex.: Academia">
     <label>Grupo</label><select name="grupo">${S.grupos.map(g => `<option value="${g.id}" ${c.grupo === g.id ? 'selected' : ''}>${esc(g.nome)}</option>`).join('')}</select>
     <label>Tipo</label><select name="regra">${Object.entries(TIPOS).map(([k, v]) => `<option value="${k}" ${c.regra === k ? 'selected' : ''}>${v}</option>`).join('')}</select>
@@ -435,7 +510,7 @@ function apagarCom(tipo, obj) {
 function editarGrupo(x) {
   const g = typeof x === 'string' ? S.grupos.find(z => z.id === x) : x, novo = !g.id;
   const vazio = !S.cats.some(c => c.grupo === g.id);
-  abrirModal(`<h2 style="margin-top:0">${novo ? 'Novo grupo' : 'Grupo'}</h2>
+  abrirModal(`<h2>${novo ? 'Novo grupo' : 'Grupo'}</h2>
     <label>Nome</label><input name="nome" value="${esc(g.nome || '')}" placeholder="Ex.: Filhos, Carro">
     ${!novo && !vazio ? '<p class="mut">Para apagar o grupo, apague ou mova as categorias dele antes.</p>' : ''}
     <div class="dupla"><button onclick="fecharModal()">Cancelar</button>${!novo && vazio ? '<button id="apg">Apagar</button>' : ''}<button class="preto" id="slv">Salvar</button></div>`);
@@ -448,7 +523,7 @@ function editarGrupo(x) {
 }
 function formSenha(modo) {
   const criar = modo === 'criar';
-  abrirModal(`<h2 style="margin-top:0">${criar ? 'Criar senha' : 'Entrar com senha'}</h2>
+  abrirModal(`<h2>${criar ? 'Criar senha' : 'Entrar com senha'}</h2>
     ${criar ? '<p class="mut">Escolha um nome (só letras minúsculas, números, ponto ou traço) e uma senha de pelo menos 6 caracteres. Anote: se esquecer a senha, não tem como recuperar.</p>'
             : '<p class="mut">Os dados deste celular serão trocados pelos dados da sua conta.</p>'}
     <label>Nome</label><input name="nome" autocapitalize="none" autocorrect="off" placeholder="ex.: pedro">
@@ -487,7 +562,7 @@ function apagarTudo() {
 
 render();
 </script>
-<script src="importar.js?v=1796250695"></script>
+<script src="importar.js?v=1796251963"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';

@@ -237,7 +237,7 @@ function revisar(itens, origem) {
   });
   const opcoes = sel => `<optgroup label="Gasto">` + S.grupos.map(g => S.cats.filter(c => c.grupo === g.id).map(c => `<option value="g:${c.id}" ${sel === 'g:' + c.id ? 'selected' : ''}>${esc(c.nome)}</option>`).join('')).join('')
     + `</optgroup><optgroup label="Renda">` + S.fontes.map(f => `<option value="r:${f.id}" ${sel === 'r:' + f.id ? 'selected' : ''}>${esc(f.nome)}</option>`).join('') + '</optgroup>';
-  abrirModal(`<h2 style="margin-top:0">Confira antes de salvar</h2>
+  abrirModal(`<h2>Confira antes de salvar</h2>
     <p class="mut">Encontrei ${REV.length} ${REV.length > 1 ? 'lançamentos' : 'lançamento'}. Desmarque o que não quer lançar e corrija o que precisar. A categoria que você escolher fica guardada para a próxima vez.</p>
     <div class="dupla"><button onclick="marcarRev(true)">Marcar todos</button><button onclick="marcarRev(false)">Desmarcar todos</button></div>
     ${REV.map((x, i) => `<div class="cartao" data-i="${i}">
@@ -245,7 +245,7 @@ function revisar(itens, origem) {
       <input data-k="desc" value="${esc(x.desc)}" placeholder="Descrição">
       <div class="dupla" style="margin:0"><input data-k="valor" inputmode="decimal" value="${fmtIn(x.valor)}"><input data-k="data" type="date" value="${x.data}"></div>
       <select data-k="ref">${opcoes(x.ref)}</select></div>`).join('')}
-    <div class="dupla" style="position:sticky;bottom:0;background:#fff;padding:8px 0"><button onclick="fecharModal()">Cancelar</button><button class="preto" onclick="salvarRev()">Lançar marcados</button></div>`);
+    <div class="dupla" style="position:sticky;bottom:0;background:#181818;padding:10px 0"><button onclick="fecharModal()">Cancelar</button><button class="preto" onclick="salvarRev()">Lançar marcados</button></div>`);
 }
 function marcarRev(v) { document.querySelectorAll('#modal [data-k=sel]').forEach(c => c.checked = v); }
 function salvarRev() {
