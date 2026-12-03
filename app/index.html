@@ -317,17 +317,15 @@ function editar(x, titulo, aviso) {
 // ---------- tela: Lançar ----------
 function telaLancar() {
   const deHoje = S.lanc.filter(l => l.criado === hoje());
-  return `<h2 style="margin-top:4px">Novo lançamento</h2><div id="f">${formHTML(rascunho)}</div>
+  return `<div class="cartao" style="display:flex;align-items:center;gap:12px;margin-top:4px">
+      <span style="flex:1"><b>Tem um comprovante?</b><br><span class="mut">Anexe um print ou extrato e eu preencho para você.</span></span>
+      <button class="preto" onclick="$('#inAnexo').click()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:4px"><path d="M15 7l-6.5 6.5a1.5 1.5 0 0 0 3 3l6.5 -6.5a3 3 0 0 0 -6 -6l-6.5 6.5a4.5 4.5 0 0 0 9 9l6.5 -6.5"/></svg>Anexar</button>
+      <input type="file" id="inAnexo" accept="image/*,.pdf,.ofx,.qfx,.csv,.txt" multiple hidden onchange="anexar([...this.files]);this.value=''"></div>
+    <p id="impStatus"></p>
+    <h2>Novo lançamento</h2><div id="f">${formHTML(rascunho)}</div>
     <button class="preto" style="width:100%" onclick="salvarNovo()">Salvar</button><p id="ok"></p>
     <h2>Lançados hoje</h2>${listaLanc(deHoje) || '<p class="mut">Nada ainda.</p>'}
-    <h2>Lançar por print ou extrato</h2>
-    <p id="impStatus"></p>
-    <div class="cartao"><b>Por print</b><p class="mut">Print de um comprovante, de uma notificação do banco ou da lista de gastos no app do banco. A imagem é lida no próprio celular e não é enviada para lugar nenhum.</p>
-      <button onclick="$('#inPrint').click()">Escolher print</button>
-      <input type="file" id="inPrint" accept="image/*" multiple hidden onchange="lerPrints([...this.files]);this.value=''"></div>
-    <div class="cartao"><b>Por extrato do banco</b><p class="mut">Arquivo OFX, CSV ou PDF baixado do app ou do site do banco. OFX e CSV são os mais certeiros.</p>
-      <button onclick="$('#inExtrato').click()">Escolher arquivo</button>
-      <input type="file" id="inExtrato" accept=".ofx,.qfx,.csv,.pdf,.txt" multiple hidden onchange="lerExtratos([...this.files]);this.value=''"></div>`;
+    <p class="mut" style="margin-top:18px">Dá para anexar print de comprovante, de notificação do banco ou da lista de gastos, e extrato em OFX, CSV ou PDF. A imagem é lida no próprio celular e não é enviada para lugar nenhum.</p>`;
 }
 function salvarNovo() {
   const r = lerForm(); if (!r) return;
@@ -570,8 +568,8 @@ function apagarTudo() {
 // desenha só depois que graficos.js e importar.js carregaram (as telas usam funções deles)
 addEventListener("DOMContentLoaded", render);
 </script>
-<script src="graficos.js?v=1796255114"></script>
-<script src="importar.js?v=1796255114"></script>
+<script src="graficos.js?v=1796256454"></script>
+<script src="importar.js?v=1796256454"></script>
 <script type="module">
 // ---------- nuvem (Firebase): uma conta automática por celular, cada uma só vê os próprios dados ----------
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/12.6.0/firebase-app.js';

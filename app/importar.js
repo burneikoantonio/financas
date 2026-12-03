@@ -80,7 +80,7 @@ function itensDoTexto(txt) {
 }
 
 // ---------- print ----------
-async function lerPrints(files) {
+async function lerPrints(files, preencher) {
   if (!files.length) return;
   try {
     statusImp('Preparando a leitura do print (na primeira vez demora um pouco)...');
@@ -90,7 +90,7 @@ async function lerPrints(files) {
     for (const f of files) { const { data } = await w.recognize(f); itens = itens.concat(itensDoTexto(data.text)); }
     await w.terminate();
     statusImp('');
-    revisar(itens, 'print');
+    entregar(itens, 'print', preencher);
   } catch (e) { statusImp('Não consegui ler o print (' + (e.message || e) + '). Confira a internet e tente de novo.'); }
 }
 
@@ -163,7 +163,7 @@ async function textoPDF(buf) {
   }
   return out;
 }
-async function lerExtratos(files) {
+async function lerExtratos(files, preencher) {
   if (!files.length) return;
   let itens = [];
   try {
@@ -182,7 +182,7 @@ async function lerExtratos(files) {
     // num extrato, tudo vem marcado (menos o que parece transferência entre contas ou pagamento de fatura)
     itens.forEach(x => { delete x.sel; });
     statusImp('');
-    revisar(itens, 'extrato');
+    entregar(itens, 'extrato', preencher);
   } catch (e) { statusImp('Não deu certo: ' + (e.message || e) + '.'); }
 }
 
@@ -307,4 +307,31 @@ function comoLigarBanco() {
     </ol>
     <p class="mut"><b>Uma vez por ano</b> a autorização vence (o app avisa antes). Para renovar, repita o passo 4. Se o itemId mudar, passe o novo.</p>
     <div class="dupla"><button onclick="fecharModal()">Fechar</button></div>`);
+}
+
+// ---------- anexar no botão + (preenche o formulário sozinho) ----------
+// Um lançamento só (comprovante, notificação): preenche o formulário para conferir e salvar.
+// Vários (extrato, lista de gastos): abre a tela "Confira antes de salvar".
+function anexar(files) {
+  if (!files.length) return;
+  const img = f => /^image\//.test(f.type) || /\.(png|jpe?g|heic|webp|gif)$/i.test(f.name);
+  const imgs = files.filter(img);
+  if (imgs.length === files.length) lerPrints(files, true);
+  else if (!imgs.length) lerExtratos(files, true);
+  else statusImp('Anexe os prints e os arquivos de extrato separadamente.');
+}
+function entregar(itens, origem, preencher) {
+  const marcados = itens.filter(x => x.sel !== false);
+  if (preencher && marcados.length === 1) return preencherForm(marcados[0], origem);
+  revisar(itens, origem);
+}
+function preencherForm(x, origem) {
+  const s = sugerir(x);
+  rascunho = { tipo: s ? s[0] : x.tipo, ref: s ? s.slice(2) : '', valor: x.valor, data: x.data, desc: x.desc };
+  aba = 'lancar'; render(); scrollTo(0, 0);
+  statusImp('');
+  const el = document.getElementById('impStatus');
+  if (el) el.innerHTML = `<b class="verde">Preenchi com o que li no ${origem === 'print' ? 'print' : 'arquivo'}.</b> <span class="mut">Confira e toque em Salvar.</span>`
+    + (duplicado(x) ? '<br><span class="salmao">Atenção: parece que esse lançamento já existe.</span>' : '');
+  const v = document.querySelector('#f [name=valor]'); if (v) { v.style.outline = '2px solid var(--menta)'; setTimeout(() => v.style.outline = '', 2500); }
 }
